@@ -79,7 +79,7 @@ function Inner({ onClose, onFood, title = 'Scan a barcode', continuous = false }
     <Sheet open onClose={onClose} tall zIndex={78} title={title}
       footer={continuous ? <Button variant="primary" size="lg" block onClick={onClose}>{added.length ? `Done · ${added.length} added` : 'Done'}</Button> : undefined}>
       <div className="space-y-3 pt-1">
-        <BarcodeScanner key={round} continuous={continuous} wide onDetect={handle} hint={continuous ? 'Hold each barcode in view — keep going.' : 'Point the camera at the barcode.'} />
+        <BarcodeScanner key={round} continuous={continuous} wide onDetect={handle} hint={continuous ? 'Keep going, one pack after another. Too blurry? Move back and use 2× or 3×.' : undefined} />
         {busy && <p className="text-center text-[15px] text-muted" role="status">Looking it up…</p>}
         {error && (
           <Notice tone="warn">

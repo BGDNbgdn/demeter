@@ -1,4 +1,6 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { keepInPlace } from '../../components/ui/scrollLock';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { Card, EmptyState, Notice, SectionTitle, Segmented } from '../../components/ui/misc';
@@ -6,7 +8,6 @@ import { SwipeRow } from '../../components/ui/SwipeRow';
 import { Chip } from '../../components/ui/WeightInput';
 import { useAppStore } from '../../hooks/useAppStore';
 import { useUI } from '../../hooks/useUI';
-import { currencyOf, fmtMoney, isLivePrice, pricePerKg } from '../../lib/cost';
 import { fmtNum } from '../../lib/engine';
 import { chipName } from '../../lib/foodNames';
 import { CATEGORY_ORDER, ageInDays, boughtLabel, byOldest, pantryItemForFood } from '../../lib/kitchen';
@@ -27,8 +28,6 @@ export function FridgePage() {
   const searcher = useAppStore(s => s.searcher);
   const usage = useAppStore(s => s.usage);
   const favIds = useAppStore(s => s.settings.favoriteFoodIds);
-  const prices = useAppStore(s => s.prices);
-  const currency = useAppStore(s => currencyOf(s.settings));
   const addFood = useAppStore(s => s.addFoodToFridge);
   const removeItem = useAppStore(s => s.removePantryItem);
   const restoreItem = useAppStore(s => s.restorePantryItem);
@@ -41,13 +40,17 @@ export function FridgePage() {
   const results = useMemo(() => (dq.trim().length >= 2 ? searcher.search(dq, undefined, 'relevance', 12) : []), [searcher, dq]);
 
   /** Foods offered as one-tap toggles: what you eat most, favourites, and what recently ran out. */
+  // chips keep their order while you are on the page, so nothing moves under your finger
+  const chipOrder = useRef<string[]>([]);
   const quick = useMemo(() => {
     const ids: string[] = [];
     const push = (id?: string) => { if (id && foodMap.has(id) && !ids.includes(id)) ids.push(id); };
     Object.values(usage).filter(u => !u.key.startsWith('recipe:')).sort((a, b) => b.count - a.count || b.lastUsedAt - a.lastUsedAt).forEach(u => push(u.key));
     favIds.forEach(push);
     [...gone].sort((a, b) => b.updatedAt - a.updatedAt).forEach(g => push(g.foodId));
-    return ids.slice(0, QUICK_LIMIT).map(id => foodMap.get(id) as Food);
+    const wanted = ids.slice(0, QUICK_LIMIT);
+    chipOrder.current = [...chipOrder.current.filter(id => foodMap.has(id)), ...wanted.filter(id => !chipOrder.current.includes(id))];
+    return chipOrder.current.map(id => foodMap.get(id) as Food);
   }, [usage, favIds, gone, foodMap]);
 
   const toggle = async (food: Food) => {
@@ -81,12 +84,10 @@ export function FridgePage() {
 
   const row = (item: PantryItem) => {
     const food = item.foodId ? foodMap.get(item.foodId) : undefined;
-    const p = item.foodId ? prices[item.foodId] : undefined;
     const age = ageInDays(item, today);
     const sub = [
       item.brand,
       item.amountG != null ? `${fmtNum(item.amountG, 0)} g left` : null,
-      isLivePrice(p) ? `${fmtMoney(pricePerKg(p), currency)}/kg` : null,
     ].filter(Boolean).join(' · ');
     return (
       <SwipeRow key={item.id} radius="" actionLabel="Ran out" icon="x" className="border-b border-line/60 last:border-b-0" onAction={() => void ranOut(item)}>
@@ -191,7 +192,7 @@ export function FridgePage() {
                 {quick.map(f => {
                   const have = !!pantryItemForFood(pantry, f.id);
                   return (
-                    <Chip key={f.id} active={have} onClick={() => void toggle(f)} aria-pressed={have} className="inline-flex items-center gap-1.5">
+                    <Chip key={f.id} active={have} onClick={e => keepInPlace(e.currentTarget, () => flushSync(() => { void toggle(f); }))} aria-pressed={have} className="inline-flex items-center gap-1.5">
                       {have && <Icon name="check" size={15} strokeWidth={2.6} />}{chipName(f.name)}
                     </Chip>
                   );

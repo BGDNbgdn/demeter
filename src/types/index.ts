@@ -49,6 +49,8 @@ export interface Food {
   note?: string;
   usdaId?: number;
   barcode?: string;
+  /** What it is called on a shopping list ("Bread" for any brand of bread). Guessed when empty. */
+  genericName?: string;
   createdAt: number;
   updatedAt: number;
   /** Soft delete: set when the food is moved to "Recently deleted". */
@@ -129,18 +131,29 @@ export interface FoodPrice {
   deletedAt?: number;
 }
 
-/** One line of the weekly meal-prep plan: a recipe to cook (× batches) or a food to buy in grams. */
+export type Unit = 'g' | 'ml' | 'pcs';
+
+/**
+ * One item on a week's list: a plain name and how much ("Bread · 160 g"). Brands and macros are deliberately
+ * left out — you may buy a different one, and you scan it when you do.
+ */
 export interface PlanLine {
   id: string;
   /** Monday of the planned week, YYYY-MM-DD. */
   week: string;
-  recipeId?: string;
-  foodId?: string;
-  /** Display name snapshot (survives deleting the recipe). */
   name: string;
-  /** Recipe lines: how many batches (1 = the recipe as written). */
+  /** In grams, millilitres or pieces (see `unit`). Missing = no quantity. */
+  amount?: number;
+  unit?: Unit;
+  /** Recipes it came from. */
+  from?: string[];
+  /** A product behind it, so renaming the item can teach the app that product's shopping name. */
+  foodId?: string;
+  /** Ticked off while shopping. */
+  done?: boolean;
+  /** Older plans (recipe × batches, or food × grams); converted to items when the app opens. */
+  recipeId?: string;
   batches?: number;
-  /** Food lines: grams for the week. */
   grams?: number;
   createdAt: number;
   updatedAt: number;

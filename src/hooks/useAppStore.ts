@@ -7,7 +7,7 @@ import { createFoodSearcher, type FoodSearcher } from '../lib/search';
 import { purgeExpired, splitLive } from '../lib/trash';
 import { newId } from '../utils/id';
 import { todayStr } from '../utils/dates';
-import { linesToCopy, pantryItemForFood, upsertPlanLine, type PlanSpec } from '../lib/kitchen';
+import { isLegacyLine, legacyItems, linesToCopy, pantryItemForFood, recipeItems, upsertItem, type ItemSpec } from '../lib/kitchen';
 import type {
   AllData, AppSettings, DailyTargets, Food, FoodPrice, FoodUsage, MealLogEntry, MealType, PantryItem, PlanLine, Recipe, Snapshot, SyncErrorKind,
 } from '../types';
@@ -94,9 +94,10 @@ interface AppState {
   savePantryItem(item: PantryItem): Promise<void>;
   removePantryItem(id: string): Promise<void>;
   restorePantryItem(id: string): Promise<void>;
-  savePrice(foodId: string, packPrice: number, packG: number): Promise<void>;
-  deletePrice(foodId: string): Promise<void>;
-  addToPlan(week: string, spec: PlanSpec): Promise<PlanLine>;
+  /** Add an item to a week's list (more of it if it is already there). Returns the line. */
+  addPlanItem(week: string, spec: ItemSpec): Promise<PlanLine>;
+  /** Add everything a recipe needs to the week's list. Returns the lines touched. */
+  addRecipeToPlan(week: string, recipe: Recipe): Promise<PlanLine[]>;
   savePlanLine(line: PlanLine): Promise<void>;
   removePlanLine(id: string): Promise<void>;
   restorePlanLine(id: string): Promise<void>;
@@ -144,6 +145,29 @@ export const useAppStore = create<AppState>((set, get) => {
     const snap: Snapshot = { id: 'restore-point', createdAt: Date.now(), reason, data: structuredClone(get().fullData()) };
     await repo.putSnapshot(snap);
     set({ restorePoint: { createdAt: snap.createdAt, reason } });
+  };
+
+  /**
+   * The planner used to hold "recipe × batches" lines; it is now a list of items. Convert once. The new ids are
+   * derived from the old ones, so two devices converting separately end up with the same records.
+   */
+  const convertOldPlanLines = async () => {
+    const old = get().plan.filter(isLegacyLine);
+    if (!old.length) return;
+    const recipes = new Map(get().recipes.map(r => [r.id, r]));
+    const now = Date.now();
+    const added: PlanLine[] = [];
+    for (const line of [...old].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))) {
+      legacyItems(line, id => recipes.get(id), id => get().foodMap.get(id)).forEach((spec, i) => {
+        const item = { ...upsertItem(added, line.week, spec, line.createdAt + i, () => `${line.id}-item-${i}`), updatedAt: now };
+        const at = added.findIndex(x => x.id === item.id);
+        if (at >= 0) added[at] = item; else added.push(item);
+      });
+    }
+    const gone = old.map(l => ({ ...l, deletedAt: now, updatedAt: now }));
+    set(s => ({ plan: [...s.plan.filter(l => !isLegacyLine(l)), ...added], trash: { ...s.trash, plan: [...gone, ...s.trash.plan] } }));
+    for (const l of [...added, ...gone]) await repo.putPlanLine(l);
+    syncHooks.onChange();
   };
 
   return {
@@ -211,6 +235,7 @@ export const useAppStore = create<AppState>((set, get) => {
           ]).catch(() => {});
         }
         get().applyData(data);
+        await convertOldPlanLines().catch(e => console.error('plan conversion', e));
         const snap = await repo.getSnapshot().catch(() => undefined);
         set({ ready: true, restorePoint: snap ? { createdAt: snap.createdAt, reason: snap.reason } : null });
         void repo.putSettings(data.settings).catch(() => {});
@@ -359,25 +384,26 @@ export const useAppStore = create<AppState>((set, get) => {
       await guard(() => repo.putPantry(back));
     },
 
-    // ---------------------------------------------------------------- prices
-    async savePrice(foodId, packPrice, packG) {
-      const next: FoodPrice = { id: foodId, foodId, packPrice, packG, updatedAt: Date.now() };
-      set(s => ({ prices: { ...s.prices, [foodId]: next }, trash: { ...s.trash, prices: s.trash.prices.filter(p => p.id !== foodId) } }));
-      await guard(() => repo.putPrice(next));
-    },
-    async deletePrice(foodId) {
-      const cur = get().prices[foodId]; if (!cur) return;
-      const gone = { ...cur, deletedAt: Date.now(), updatedAt: Date.now() };
-      set(s => { const { [foodId]: _x, ...rest } = s.prices; void _x; return { prices: rest, trash: { ...s.trash, prices: [gone, ...s.trash.prices] } }; });
-      await guard(() => repo.putPrice(gone));
-    },
-
     // ---------------------------------------------------------------- weekly plan
-    async addToPlan(week, spec) {
-      const line = upsertPlanLine(get().plan, week, spec, Date.now(), () => newId('plan'));
+    async addPlanItem(week, spec) {
+      const line = upsertItem(get().plan, week, spec, Date.now(), () => newId('plan'));
       set(s => ({ plan: s.plan.some(l => l.id === line.id) ? s.plan.map(l => (l.id === line.id ? line : l)) : [...s.plan, line] }));
       await guard(() => repo.putPlanLine(line));
       return line;
+    },
+    async addRecipeToPlan(week, recipe) {
+      let plan = get().plan;
+      const touched = new Map<string, PlanLine>();
+      const now = Date.now();
+      recipeItems(recipe, id => get().foodMap.get(id)).forEach((spec, i) => {
+        const line = upsertItem(plan, week, spec, now + i, () => newId('plan'));
+        plan = plan.some(l => l.id === line.id) ? plan.map(l => (l.id === line.id ? line : l)) : [...plan, line];
+        touched.set(line.id, line);
+      });
+      set({ plan });
+      const lines = [...touched.values()];
+      await guard(async () => { for (const l of lines) await repo.putPlanLine(l); });
+      return lines;
     },
     async savePlanLine(line) {
       const next = { ...line, updatedAt: Date.now() };

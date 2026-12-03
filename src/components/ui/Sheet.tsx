@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '../../utils/cn';
 import { IconButton } from './Button';
+import { lockScroll } from './scrollLock';
 
 interface SheetProps {
   open: boolean;
@@ -15,28 +16,50 @@ interface SheetProps {
   zIndex?: number;
 }
 
-let lockCount = 0;
-function lockScroll(lock: boolean) {
-  lockCount += lock ? 1 : -1;
-  document.body.style.overflow = lockCount > 0 ? 'hidden' : '';
+const EXIT_MS = 230;
+
+/**
+ * Sheets are removed from React the moment they close. To let them slide away smoothly, a lifeless copy
+ * takes their place for a quarter of a second and animates out.
+ */
+function playExit(node: HTMLElement) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const ghost = node.cloneNode(true) as HTMLElement;
+  ghost.removeAttribute('role');
+  ghost.removeAttribute('aria-modal');
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.setAttribute('inert', '');
+  ghost.classList.add('sheet-exit');
+  ghost.querySelectorAll('[autofocus]').forEach(el => el.removeAttribute('autofocus'));
+  ghost.querySelectorAll('video').forEach(v => v.remove());
+  ghost.querySelectorAll('.anim-sheet, .anim-fade').forEach(el => el.classList.remove('anim-sheet', 'anim-fade'));
+  document.body.appendChild(ghost);
+  window.setTimeout(() => ghost.remove(), EXIT_MS);
 }
 
 /** Bottom sheet (modal). Closes on backdrop tap or Escape. */
 export function Sheet({ open, onClose, title, tall, children, footer, headerRight, zIndex = 50 }: SheetProps) {
-  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
-    lockScroll(true);
+    return lockScroll();
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); lockScroll(false); };
+    return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+  const root = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const mountedAt = performance.now();
+    return () => { if (performance.now() - mountedAt > 150) playExit(node); };
+  }, []);
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-x-0 flex items-end justify-center" style={{ zIndex, top: 'var(--vvt, 0px)', height: 'var(--vvh, 100dvh)' }} role="dialog" aria-modal="true">
-      <div className="absolute inset-0 anim-fade" style={{ background: 'var(--overlay)' }} onClick={onClose} />
+    <div ref={root} className="fixed inset-x-0 flex items-end justify-center" style={{ zIndex, top: 'var(--vvt, 0px)', height: 'var(--vvh, 100dvh)' }} role="dialog" aria-modal="true">
+      <div data-backdrop className="absolute inset-0 anim-fade" style={{ background: 'var(--overlay)' }} onClick={onClose} />
       <div
-        ref={ref}
+        data-panel
         className={cn(
           'relative w-full max-w-xl sheet-glass anim-sheet flex flex-col rounded-t-[32px]',
           tall ? 'h-[calc(var(--vvh,100dvh)-env(safe-area-inset-top)-12px)]' : 'max-h-[calc(var(--vvh,100dvh)*0.92)]',

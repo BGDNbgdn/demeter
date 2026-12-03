@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { Button } from '../../components/ui/Button';
-import { Icon } from '../../components/ui/Icon';
 import { Field, MacroLine, Notice, TextInput } from '../../components/ui/misc';
 import { NumInput } from '../../components/ui/NumInput';
 import { Sheet } from '../../components/ui/Sheet';
 import { useAppStore } from '../../hooks/useAppStore';
 import { useUI } from '../../hooks/useUI';
-import { currencyOf, fmtMoney, isLivePrice, pricePerKg } from '../../lib/cost';
-import { foodPer100, fmtNum } from '../../lib/engine';
+import { foodPer100 } from '../../lib/engine';
 import { OffError, lookupBarcode } from '../../lib/openFoodFacts';
 import { foodFromOffProduct } from '../../lib/openFoodFactsPack';
 import type { Food, PantryItem } from '../../types';
@@ -26,8 +24,6 @@ export function FridgeItemSheet() {
 function Inner({ item }: { item: PantryItem }) {
   const close = () => useUI.setState({ pantryItemId: null });
   const food = useAppStore(s => (item.foodId ? s.foodMap.get(item.foodId) : undefined));
-  const price = useAppStore(s => (item.foodId ? s.prices[item.foodId] : undefined));
-  const currency = useAppStore(s => currencyOf(s.settings));
   const online = useAppStore(s => s.settings.onlineLookupEnabled);
   const { savePantryItem, removePantryItem, restorePantryItem, saveFood, showToast } = useAppStore.getState();
   const [name, setName] = useState(item.name);
@@ -122,17 +118,6 @@ function Inner({ item }: { item: PantryItem }) {
             </div>
             <p className="text-[12px] text-muted mt-1 px-1">{boughtLabel({ boughtAt: bought, createdAt: item.createdAt }, todayStr())}</p>
           </div>
-
-          {item.foodId && (
-            <button type="button" className="w-full flex items-center gap-3 rounded-2xl bg-surface2 px-4 h-14 text-left active:bg-surface3"
-              onClick={() => useUI.setState({ priceFoodId: item.foodId as string })}>
-              <Icon name="tag" size={20} className="text-muted" />
-              <span className="flex-1 text-[16px]">
-                {isLivePrice(price) ? <>{fmtMoney(price.packPrice, currency)} <span className="text-muted">for {fmtNum(price.packG, 0)} g · {fmtMoney(pricePerKg(price), currency)}/kg</span></> : 'Add a price'}
-              </span>
-              <Icon name="chevR" size={16} className="text-muted" />
-            </button>
-          )}
 
           {item.foodId && food && (
             <Button block icon="plus" onClick={() => { close(); useUI.setState({ logFood: { foodId: food.id, weightG: amount ?? undefined } }); }}>Log a portion of this</Button>

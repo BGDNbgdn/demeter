@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PantryItem } from '../types';
 import { ageInDays, boughtDate, boughtLabel, byOldest } from './kitchen';
 import { swipeTarget } from '../components/SwipeNav';
+import { direction } from '../components/navigation';
 
 const item = (over: Partial<PantryItem>): PantryItem => ({ id: 'a', name: 'Skyr', createdAt: new Date(2026, 10, 10, 12).getTime(), updatedAt: 1, ...over });
 
@@ -34,7 +35,7 @@ describe('swipe between pages', () => {
     expect(swipeTarget('/foods', 120, 5, 200)).toBe('/');
     expect(swipeTarget('/recipes', -120, 5, 200)).toBe('/fridge'); // Kitchen's views follow Recipes
     expect(swipeTarget('/fridge', -120, 5, 200)).toBe('/plan');
-    expect(swipeTarget('/value', -120, 5, 200)).toBe('/history');
+    expect(swipeTarget('/shop', -120, 5, 200)).toBe('/history');
   });
   it('does nothing at the ends, on other pages, or for slow / short / diagonal drags', () => {
     expect(swipeTarget('/', 120, 0, 200)).toBeNull();
@@ -43,5 +44,16 @@ describe('swipe between pages', () => {
     expect(swipeTarget('/foods', -40, 0, 200)).toBeNull(); // too short
     expect(swipeTarget('/foods', -120, 90, 200)).toBeNull(); // mostly vertical (scrolling)
     expect(swipeTarget('/foods', -120, 0, 900)).toBeNull(); // slow
+  });
+});
+
+describe('transition direction', () => {
+  it('goes the way the page sits relative to the current one', () => {
+    expect(direction('/', '/foods')).toBe('fwd');
+    expect(direction('/settings', '/')).toBe('back');
+    expect(direction('/recipes', '/recipes/abc')).toBe('fwd'); // opening a recipe
+    expect(direction('/recipes/abc', '/recipes')).toBe('back');
+    expect(direction('/history', '/review')).toBe('fwd');
+    expect(direction('/recipes/new', '/recipes/abc')).toBe('fade'); // saving a new recipe: no slide
   });
 });

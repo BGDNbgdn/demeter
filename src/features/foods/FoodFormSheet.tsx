@@ -9,6 +9,7 @@ import { useUI } from '../../hooks/useUI';
 import { atwaterKcal, fmtNum } from '../../lib/engine';
 import { FOOD_CATEGORIES, type Food, type FoodCategory, type NutritionBasis } from '../../types';
 import { newId } from '../../utils/id';
+import { shoppingName } from '../../lib/shoppingName';
 
 const CAT_LABEL: Record<FoodCategory, string> = {
   protein: 'Protein', carb: 'Carb', fat: 'Fat', vegetable: 'Vegetable', fruit: 'Fruit', dairy: 'Dairy', sauce: 'Sauce',
@@ -32,6 +33,7 @@ function FormInner({ base, duplicate, initialName, prefill, logAfter }: { base?:
 
   const [name, setName] = useState(duplicate && base ? `${base.name} (copy)` : (src.name ?? initialName ?? ''));
   const [brand, setBrand] = useState(src.brand ?? '');
+  const [generic, setGeneric] = useState(src.genericName ?? '');
   const [category, setCategory] = useState<FoodCategory>(src.category && src.category !== 'custom' ? src.category : 'custom');
   const [basis, setBasis] = useState<NutritionBasis>(src.nutritionBasis ?? 'as-packaged');
   const [protein, setProtein] = useState<number | null>(src.proteinPer100g ?? null);
@@ -65,6 +67,7 @@ function FormInner({ base, duplicate, initialName, prefill, logAfter }: { base?:
       id: editing && base ? base.id : newId('food'),
       name: name.trim(),
       ...(brand.trim() ? { brand: brand.trim() } : {}),
+      ...(generic.trim() ? { genericName: generic.trim() } : {}),
       category,
       proteinPer100g: protein ?? 0, carbsPer100g: carbs ?? 0, fatPer100g: fat ?? 0, caloriesPer100g: shownKcal ?? 0,
       ...(fiber ? { fiberPer100g: fiber } : {}),
@@ -96,6 +99,9 @@ function FormInner({ base, duplicate, initialName, prefill, logAfter }: { base?:
       <div className="space-y-4 pt-1">
         <Field label="Name"><TextInput value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Homemade granola" autoCapitalize="sentences" /></Field>
         <Field label="Brand (optional)"><TextInput value={brand} onChange={e => setBrand(e.target.value)} placeholder="e.g. Tesco" /></Field>
+        <Field label="On the shopping list as" hint="The plain name, whatever the brand: Bread, Ham, Cheese… Leave empty to let Demeter guess.">
+          <TextInput value={generic} onChange={e => setGeneric(e.target.value)} placeholder={name.trim() ? shoppingName({ name, brand, source: 'custom' }) : 'e.g. Bread'} autoCapitalize="sentences" />
+        </Field>
 
         <Field label="Nutrition values are for the food…" hint={basis === 'cooked' ? 'Per 100 g after cooking.' : basis === 'raw' ? 'Per 100 g before cooking — Demeter can convert to cooked when you weigh the result.' : 'Per 100 g as sold / as eaten without cooking.'}>
           <Segmented value={basis} onChange={setBasis} options={[{ value: 'raw', label: 'Raw' }, { value: 'cooked', label: 'Cooked' }, { value: 'as-packaged', label: 'As packaged' }]} />

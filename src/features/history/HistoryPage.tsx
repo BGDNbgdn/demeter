@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useGo } from '../../components/navigation';
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { IconButton } from '../../components/ui/Button';
 import { Card, EmptyState, PageHeader, ProgressBar, Segmented } from '../../components/ui/misc';
@@ -19,7 +19,7 @@ export default function HistoryPage() {
   const logs = useAppStore(s => s.logs);
   const targets = useAppStore(s => s.targets);
   const setSelectedDate = useAppStore(s => s.setSelectedDate);
-  const navigate = useNavigate();
+  const navigate = useGo();
   const colors = useThemeColors();
   const streak = useMemo(() => computeStreaks(logs, targets.protein), [logs, targets.protein]);
   const reviewTeaser = useMemo(() => buildWeekReview(logs, targets.protein, todayStr()).insight, [logs, targets.protein]);

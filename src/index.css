@@ -113,8 +113,12 @@
 /* ---------------------------------------------------------------- base */
 @layer base {
 * { -webkit-tap-highlight-color: transparent; }
-html, body, #root { height: 100%; }
-html { background: var(--bg); }
+/*
+ * iPhone Home Screen apps: on a page too short to scroll, WebKit computes a shorter screen and "fixed to the
+ * bottom" things (the tab bar) float too high. Making the document always at least this tall avoids it.
+ */
+html { background: var(--bg); min-height: calc(100% + env(safe-area-inset-top)); }
+body, #root { min-height: 100vh; }
 body {
   margin: 0;
   background: transparent;
@@ -213,12 +217,31 @@ select option { color: #1a1030; }
 .anim-fade { animation: fade-in 0.2s ease-out; }
 .anim-pop { animation: pop 0.18s ease-out; }
 .anim-toast { animation: toast-in 0.22s ease-out; }
-@keyframes page-fwd { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes page-back { from { transform: translateX(-32px); opacity: 0; } to { transform: none; opacity: 1; } }
-.anim-page-fwd { animation: page-fwd 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
-.anim-page-back { animation: page-back 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
+/* sheets slide away when closed (see Sheet.tsx) */
+@keyframes sheet-out { to { transform: translateY(105%); } }
+@keyframes fade-out { to { opacity: 0; } }
+.sheet-exit { pointer-events: none; }
+.sheet-exit > [data-panel] { animation: sheet-out 0.22s cubic-bezier(0.4, 0, 0.8, 0.4) forwards; }
+.sheet-exit > [data-backdrop] { animation: fade-out 0.22s ease forwards; }
+
+/* ---------------------------------------------------------------- page transitions (View Transitions API) */
+.tabbar { view-transition-name: tabbar; }
+.tabbar .tab-pill { view-transition-name: tab-pill; }
+::view-transition-group(tabbar), ::view-transition-group(tab-pill) { animation-duration: 0.32s; animation-timing-function: cubic-bezier(0.3, 0.8, 0.25, 1); }
+::view-transition-old(root) { animation: vt-fade-out 0.18s ease both; }
+::view-transition-new(root) { animation: vt-fade-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+html[data-nav='fwd']::view-transition-old(root) { animation: vt-out-left 0.22s ease both; }
+html[data-nav='fwd']::view-transition-new(root) { animation: vt-in-right 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+html[data-nav='back']::view-transition-old(root) { animation: vt-out-right 0.22s ease both; }
+html[data-nav='back']::view-transition-new(root) { animation: vt-in-left 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+@keyframes vt-out-left { to { opacity: 0; transform: translateX(-36px); } }
+@keyframes vt-in-right { from { opacity: 0; transform: translateX(44px); } }
+@keyframes vt-out-right { to { opacity: 0; transform: translateX(36px); } }
+@keyframes vt-in-left { from { opacity: 0; transform: translateX(-44px); } }
 @media (prefers-reduced-motion: reduce) {
-  .anim-sheet, .anim-fade, .anim-pop, .anim-toast, .anim-page-fwd, .anim-page-back { animation: none; }
+  .anim-sheet, .anim-fade, .anim-pop, .anim-toast { animation: none; }
 }
 /* browsers without backdrop-filter get a slightly more opaque glass */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

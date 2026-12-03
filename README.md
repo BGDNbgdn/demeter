@@ -125,23 +125,28 @@ Demeter can keep your iPhone, iPad and computer in step. There is no Demeter ser
 - **Ingredient changed?** Recipes keep a snapshot of each ingredient so they never change behind your back. If you later edit the food (or an app update changes a built-in value), the recipe shows *“Chicken changed: protein 20 → 24 g — Update this recipe”*. Past log entries are never rewritten.
 - **Streak:** a day counts when your protein reaches **75% of your protein target** (so 120 g for a 160 g target) — the number of meals or calories doesn't matter. Today never breaks a streak while it is still in progress. Uses your current target for past days.
 
-## Kitchen: fridge, week plan, shopping list, protein value
+## Kitchen: fridge, week plan, shopping list
 
-The **Kitchen** tab has four views.
+The **Kitchen** tab has three views.
 
-- **Fridge** — what you have right now. After shopping tap **Scan groceries** and beep each barcode: the camera stays open, every product is looked up (Open Food Facts, online) and goes straight into your fridge — a green "Added" appears each time. Scan the same product twice and it says "Already in your fridge". A barcode that can't be identified (offline, unknown) is still saved and shows under *Needs a name*, where you can look it up later or pick the matching food. Without a camera, type the barcode number. You can also add or remove any food by name (type in the search box, tap to flip it on/off) or use **Quick toggle** chips of your usual foods. **✕** means *ran out* (undo is one tap). An item can optionally record how many grams are left and the pack size.
-- **Plan** — pick this week's recipes (× batches, in halves) and extra foods. It shows the protein and kcal per day the plan delivers against your goal, and the ingredient cost. *Copy last week's plan* in one tap.
-- **Shop** — the plan's raw ingredient weights added up, minus your fridge. If the fridge has a food and you didn't record an amount, it counts as *enough*; if you did record grams, only the shortfall is listed. With a price and pack size it rounds up to whole packs and estimates the total. Tap the circle when you've got something and it moves into the fridge. **Share** copies/sends the list as text.
-- **Value** — protein per euro. Add what a pack costs and weighs (from the scan sheet's *Price* button, the fridge item, a food's detail sheet, or here) and the foods are ranked by what **20 g of protein** costs. Recipes show their cost per batch, per 100 g cooked, per portion and per 20 g of protein (ingredients without a price are named; the total is then a lower bound). The currency symbol is in *Settings → Prices* (default €, per device).
+- **Fridge** — what you have right now. After shopping tap **Scan groceries** and beep each barcode: the camera stays open, every product is looked up (Open Food Facts, online) and goes straight into your fridge. Scan the same product twice and it says "Already in your fridge". A barcode that can't be identified is still saved and shows under *Needs a name*. You can also add or remove any food by name, or use **Quick toggle** chips. **✕** or a left swipe means *ran out* (undo is one tap).
+- **Plan** — the week's list: plain items and quantities (g / kg / ml / L / pieces), no brands and no macros. **Add recipe** puts its ingredients on the list ("Sandwich" → *Bread 80 g, Ham 60 g, Cheese 30 g*, whatever brands you scanned), adding the same thing again adds up; **Add item** is free text. *Copy last week* in one tap.
+- **Shop** — the same list as a checklist: tick as you go (ticked items stay in place, crossed out); anything the fridge already has — any brand — is set aside. **Share** sends the list as text.
+
+The plain name of a scanned product ("Pain de mie Carrefour" → *Bread*) comes from its Open Food Facts category, or from the words in its name (French and English). Change it any time: edit the product (*On the shopping list as*) or rename the item on the plan.
 
 Weekly review (in **History → Weekly review**): average protein vs last week, days that reached 75% of your goal, protein by day and by meal, your top protein sources, your weakest weekday over the last 8 weeks — and one concrete suggestion that only ever uses foods you actually eat. Days with nothing logged are not counted as zero; today only counts once it already reaches the threshold. Everything is computed on the device from your log.
 
-Fridge, prices and plan are part of the data set: they sync through the same private GitHub repo (`pantry.json`, `prices.json`, `plan.json`), are included in JSON backups (schema 3; older backups still import) and ran-out/removed items sit in the 60-day tombstone window like everything else.
+Fridge and plan are part of the data set: they sync through the same private GitHub repo (`pantry.json`, `plan.json`), are included in JSON backups (schema 3; older backups still import) and ran-out/removed items sit in the 60-day tombstone window like everything else.
+
+## Camera & barcodes
+
+The scanner picks the back camera that can focus close up (the iPhone's multi-lens "triple" / "dual wide" camera switches to macro by itself), starts at **2×** so you can hold the pack a hand's length away, and remembers your lens and zoom. Buttons switch lens, zoom (1× / 2× / 3×) and turn on the light where the phone allows it. If a code still won't read, **Take a photo of the barcode** uses the iPhone's own camera and reads the picture.
 
 ## Portions, swipes & scanning everywhere
 
 - **Recipe portions:** a recipe says how many portions it makes (*This recipe makes 4 portions*). Logging it asks for **portions**, not grams: a 1 kg dish that makes 4 portions logs 500 g — and half of every macro — when you log 2 portions; a 150 g dish set as 1 portion logs 150 g with all its protein. Half portions work too (0.5 steps), and a *Grams* tab is there for odd amounts. Recipes made before this existed take their old saved portion size. Entries show "2 portions · 700 g".
-- **Scan a barcode wherever you add food:** the search in *Add food*, the *Foods* page and the ingredient picker (recipes, plan, prices) all have a scan button. A product you already have is found offline; otherwise it is looked up on Open Food Facts and saved as a food. In the recipe maker scanning keeps going so you can scan several ingredients. The ingredient picker also lists **what is in your fridge** (oldest first) and lets you tick several at once.
+- **Scan a barcode wherever you add food:** the search in *Add food*, the *Foods* page and the ingredient picker (recipes) all have a scan button. A product you already have is found offline; otherwise it is looked up on Open Food Facts and saved as a food. In the recipe maker scanning keeps going so you can scan several ingredients. The ingredient picker also lists **what is in your fridge** (oldest first) and lets you tick several at once.
 - **Fridge:** every item remembers **when it was bought** (today by default; editable). Rows show "Bought 3 days ago" (amber from a week), there is an *Oldest first* sort and a note about the oldest item.
 - **Swipes:** swipe a row **left** to reveal *Delete* / *Ran out* (a long swipe does it straight away, and every one has *Undo*) — on Today entries, recipes, fridge items and plan lines. Swipe **left/right anywhere** on a page to go to the next/previous tab (Today → Foods → Recipes → Kitchen views → History → Settings). Sideways-scrolling strips, the week strip and open sheets are left alone, and the screen edges still belong to iOS.
 - **iPhone keyboard:** bottom sheets are sized to the visible area (the visual viewport), so when the keyboard opens the sheet shrinks above it instead of sliding off-screen.
@@ -160,7 +165,7 @@ Fridge, prices and plan are part of the data set: they sync through the same pri
 }
 ```
 
-It contains your custom foods, recipes, log entries, fridge, prices, weekly plan, targets, settings and usage history (the built-in database ships with the app). Items in *Recently deleted* and the GitHub sync token are **not** exported. On iPhone the export opens the share sheet — choose **Save to Files**. *Import* validates the file, shows a summary, and **warns before replacing** everything on the device. A newer `schemaVersion` than the app understands is refused with a clear message. *Erase all local data* lives in the Danger zone, behind a confirmation.
+It contains your custom foods, recipes, log entries, fridge, weekly plan, targets, settings and usage history (the built-in database ships with the app). Items in *Recently deleted* and the GitHub sync token are **not** exported. On iPhone the export opens the share sheet — choose **Save to Files**. *Import* validates the file, shows a summary, and **warns before replacing** everything on the device. A newer `schemaVersion` than the app understands is refused with a clear message. *Erase all local data* lives in the Danger zone, behind a confirmation.
 
 ## How the numbers work
 
@@ -203,8 +208,8 @@ npm run icons     # regenerates apple-touch-icon, 192, 512 and maskable PNGs
 ```
 src/
   components/   shared UI (bottom sheets, inputs, nav, rows…)
-  features/     today · foods · recipes · kitchen (fridge, plan, shop, value) · history (+ weekly review) · settings · openfoodfacts · onboarding
-  lib/          engine/ (raw↔cooked, recipes, rounding) · search · logging · Open Food Facts client · cost · kitchen (fridge/plan/shopping list) · pantry (barcode → fridge) · review
+  features/     today · foods · recipes · kitchen (fridge, plan, shop) · history (+ weekly review) · settings · openfoodfacts · onboarding
+  lib/          engine/ (raw↔cooked, recipes, rounding) · search · logging · Open Food Facts client · kitchen (fridge/plan/shopping list) · shoppingName · camera · pantry (barcode → fridge) · review
   db/           IndexedDB schema (idb, v3), repository, backup/restore + validation
   lib/sync/     merge rules, GitHub client, sync engine + orchestrator (see tests for two-device scenarios)
   data/         bundled food database (JSON)

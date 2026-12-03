@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { flushSync } from 'react-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { useGo } from '../../components/navigation';
 import { CompareTable } from '../../components/CompareTable';
 import { Button, IconButton } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
@@ -8,7 +10,6 @@ import { NumInput } from '../../components/ui/NumInput';
 import { Chip } from '../../components/ui/WeightInput';
 import { useAppStore } from '../../hooks/useAppStore';
 import { useUI } from '../../hooks/useUI';
-import { currencyOf, fmtMoney, portionCost, recipeCost } from '../../lib/cost';
 import { fmtNum, remainingBatch, scaleMacros } from '../../lib/engine';
 import {
   applyDrift, calcDraft, describeDrift, draftFromRecipe, emptyDraft, eatenFromBatch, findIngredientDrift, ingredientFromFood, recipeFromDraft, scaleDraft, type DraftIngredient, type RecipeDraft,
@@ -24,7 +25,10 @@ export function RecipeEditorPage() {
   const isNew = id === 'new';
   const recipes = useAppStore(s => s.recipes);
   const existing = isNew ? undefined : recipes.find(r => r.id === id);
-  const navigate = useNavigate();
+  const navigate = useGo();
+  const location = useLocation();
+  // saving a new recipe changes the address from /new to /<id>: keep the same editor (same place on screen)
+  const fromNew = !!(location.state as { fromNew?: boolean } | null)?.fromNew;
   if (!isNew && !existing) {
     return (
       <>
@@ -33,16 +37,14 @@ export function RecipeEditorPage() {
       </>
     );
   }
-  return <Editor key={id} recipeId={existing?.id} />;
+  return <Editor key={isNew || fromNew ? 'new' : id} recipeId={existing?.id} />;
 }
 
 function Editor({ recipeId }: { recipeId?: string }) {
-  const navigate = useNavigate();
+  const navigate = useGo();
   const [params] = useSearchParams();
   const existing = useAppStore(s => s.recipes.find(r => r.id === recipeId));
   const foodMap = useAppStore(s => s.foodMap);
-  const prices = useAppStore(s => s.prices);
-  const currency = useAppStore(s => currencyOf(s.settings));
   const logs = useAppStore(s => s.logs);
   const saveRecipe = useAppStore(s => s.saveRecipe);
   const deleteRecipe = useAppStore(s => s.deleteRecipe);
@@ -61,7 +63,7 @@ function Editor({ recipeId }: { recipeId?: string }) {
   const initialJson = useRef(JSON.stringify(draft));
   const dirty = JSON.stringify(draft) !== initialJson.current;
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [focusId, setFocusId] = useState<string | null>(draft.ingredients[0]?.rawWeightG == null ? draft.ingredients[0]?.id ?? null : null);
+  const [focusId] = useState<string | null>(draft.ingredients[0]?.rawWeightG == null ? draft.ingredients[0]?.id ?? null : null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [scaleOpen, setScaleOpen] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -75,11 +77,6 @@ function Editor({ recipeId }: { recipeId?: string }) {
   const portions = draft.portions > 0 ? draft.portions : 1;
   const portionW = totalG > 0 ? totalG / portions : 0;
   const portionMacros = totalG > 0 ? scaleMacros(calc.totals, 1 / portions) : null;
-  const cost = useMemo(
-    () => recipeCost({ ingredients: draft.ingredients, cookedTotalWeightG: calc.cookedTotalWeightG, totals: calc.totals }, fid => prices[fid]),
-    [draft.ingredients, calc.cookedTotalWeightG, calc.totals, prices],
-  );
-  const portionPrice = portionW > 0 ? portionCost(cost, portionW) : null;
   const hasWeights = draft.ingredients.some(i => (i.rawWeightG ?? 0) > 0);
   const canSave = draft.name.trim().length > 0 && draft.ingredients.length > 0 && hasWeights && calc.errors.length === 0;
   const eaten = existing ? eatenFromBatch(existing, logs) : 0;
@@ -90,9 +87,14 @@ function Editor({ recipeId }: { recipeId?: string }) {
   const addIngredients = (foods: Food[]) => {
     const added = foods.map(f => ingredientFromFood(f, null));
     if (added.length === 0) { setPickerOpen(false); return; }
-    setDraft(d => ({ ...d, ingredients: [...d.ingredients, ...added] }));
-    setFocusId(added[0].id);
-    setPickerOpen(false);
+    // render now, inside the tap, so we can put the cursor in the new weight field (which also opens the keyboard)
+    flushSync(() => {
+      setDraft(d => ({ ...d, ingredients: [...d.ingredients, ...added] }));
+      setPickerOpen(false);
+    });
+    const row = document.getElementById(`ing-${added[0].id}`);
+    row?.querySelector('input')?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
 
   const save = async (): Promise<string | null> => {
@@ -103,7 +105,7 @@ function Editor({ recipeId }: { recipeId?: string }) {
     initialJson.current = JSON.stringify(saved);
     setDraft(saved);
     showToast('Recipe saved', { tone: 'success' });
-    if (!recipeId) navigate(`/recipes/${recipe.id}`, { replace: true });
+    if (!recipeId) navigate(`/recipes/${recipe.id}`, { replace: true, state: { fromNew: true, keepScroll: true } });
     return recipe.id;
   };
 
@@ -185,7 +187,7 @@ function Editor({ recipeId }: { recipeId?: string }) {
               const res = calc.ingredients[idx];
               const showCooked = showCookedFor.has(ing.id);
               return (
-                <div key={ing.id} className="px-4 py-3 border-b border-line/60 last:border-b-0">
+                <div key={ing.id} id={`ing-${ing.id}`} className="px-4 py-3 border-b border-line/60 last:border-b-0">
                   <div className="flex items-start gap-2">
                     <div className="flex-1 min-w-0">
                       <div className="text-[16px] font-medium leading-snug">{ing.name}</div>
@@ -257,15 +259,6 @@ function Editor({ recipeId }: { recipeId?: string }) {
             </div>
 
             <CompareTable raw={calc.rawTotalWeightG ? calc.per100Raw : null} cooked={calc.per100Cooked} />
-            {cost.priced > 0 && (
-              <div className="rounded-2xl bg-surface2 p-3.5 text-[14px] tabular space-y-1" data-testid="recipe-cost">
-                <div className="flex justify-between"><span className="text-muted">Ingredients cost</span><b className="text-[17px]">{fmtMoney(cost.total, currency)}{cost.missing.length > 0 ? '+' : ''}</b></div>
-                {cost.per100Cooked != null && <div className="flex justify-between"><span className="text-muted">Per 100 g cooked</span><b>{fmtMoney(cost.per100Cooked, currency)}</b></div>}
-                {portionPrice != null && <div className="flex justify-between"><span className="text-muted">One portion ({fmtNum(portionW, 0)} g)</span><b>{fmtMoney(portionPrice, currency)}</b></div>}
-                {cost.per20gProtein != null && <div className="flex justify-between"><span className="text-muted">20 g of protein costs</span><b className="text-protein">{fmtMoney(cost.per20gProtein, currency)}</b></div>}
-                {cost.missing.length > 0 && <p className="text-[12px] text-muted pt-1">No price for {cost.missing.slice(0, 4).join(', ')}{cost.missing.length > 4 ? '…' : ''} — the real cost is a bit higher. Add prices in Kitchen → Value.</p>}
-              </div>
-            )}
             {calc.status === 'raw-only' && <p className="text-[13px] text-muted">Enter the cooked weight above to see nutrition per 100 g of the finished dish.</p>}
             {calc.explanation && <p className="text-[14px] leading-snug" data-testid="explanation">{calc.explanation}</p>}
           </Card>

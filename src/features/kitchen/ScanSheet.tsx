@@ -5,7 +5,6 @@ import { Notice, TextInput } from '../../components/ui/misc';
 import { Sheet } from '../../components/ui/Sheet';
 import { useAppStore } from '../../hooks/useAppStore';
 import { useUI } from '../../hooks/useUI';
-import { currencyOf, fmtMoney, isLivePrice } from '../../lib/cost';
 import { lookupBarcode } from '../../lib/openFoodFacts';
 import { foodFromOffProduct } from '../../lib/openFoodFactsPack';
 import { resolveBarcode } from '../../lib/pantry';
@@ -36,8 +35,6 @@ function Inner() {
   const [busy, setBusy] = useState(false);
   const [manual, setManual] = useState('');
   const seq = useRef(0);
-  const prices = useAppStore(s => s.prices);
-  const currency = useAppStore(s => currencyOf(s.settings));
   const removePantryItem = useAppStore(s => s.removePantryItem);
 
   const handle = useCallback(async (raw: string) => {
@@ -85,7 +82,7 @@ function Inner() {
       footer={<Button variant="primary" size="lg" block onClick={close}>{added > 0 ? `Done · ${added} added` : 'Done'}</Button>}
     >
       <div className="space-y-3 pt-1">
-        <BarcodeScanner continuous wide onDetect={handle} hint="Hold each barcode in view — it’s added automatically. Keep going." />
+        <BarcodeScanner continuous wide onDetect={handle} hint="Added automatically — keep going. Blurry? Move back and use 2× or 3×." />
 
         <div
           className={cn('rounded-2xl px-4 py-3 min-h-[60px] flex items-center gap-3 transition-colors', busy ? 'bg-surface2 text-muted' : latest?.status === 'added' ? 'bg-ok/15' : latest?.status === 'unidentified' ? 'bg-warn/15' : 'bg-surface2')}
@@ -112,7 +109,6 @@ function Inner() {
           <div className="pt-1">
             <div className="text-[13px] uppercase tracking-wider font-semibold text-muted px-1 pb-1">This trip</div>
             {rows.map(r => {
-              const p = r.foodId ? prices[r.foodId] : undefined;
               return (
                 <div key={r.key} className="flex items-center gap-2 py-2 border-b border-line/60">
                   <Icon name={r.status === 'unidentified' ? 'alert' : r.status === 'already' ? 'info' : 'check'} size={18} className={r.status === 'unidentified' ? 'text-warn' : r.status === 'already' ? 'text-muted' : 'text-ok'} />
@@ -120,12 +116,6 @@ function Inner() {
                     <div className="text-[15px] font-medium truncate">{r.name}</div>
                     <div className="text-[12px] text-muted truncate">{r.status === 'already' ? 'Already in the fridge' : r.status === 'unidentified' ? (r.note ?? 'Not identified') : r.code}</div>
                   </div>
-                  {r.foodId && (
-                    <button type="button" aria-label={`Set price for ${r.name}`} className="h-9 px-2.5 rounded-xl bg-surface2 text-[13px] font-medium flex items-center gap-1 active:bg-surface3"
-                      onClick={() => useUI.setState({ priceFoodId: r.foodId as string })}>
-                      <Icon name="tag" size={15} />{isLivePrice(p) ? fmtMoney(p.packPrice, currency) : 'Price'}
-                    </button>
-                  )}
                   {r.status !== 'already' && (
                     <button type="button" aria-label={`Remove ${r.name} from the fridge`} className="h-9 w-9 flex items-center justify-center rounded-full text-muted active:bg-surface2"
                       onClick={async () => { await removePantryItem(r.itemId); setRows(prev => prev.filter(x => x.key !== r.key)); }}>

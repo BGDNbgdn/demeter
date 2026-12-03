@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useGo } from '../../components/navigation';
 import { Button, IconButton } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { Card, EmptyState, PageHeader } from '../../components/ui/misc';
@@ -17,7 +17,7 @@ export function RecipesPage() {
   const deleteRecipe = useAppStore(s => s.deleteRecipe);
   const restoreRecipe = useAppStore(s => s.restoreRecipe);
   const showToast = useAppStore(s => s.showToast);
-  const navigate = useNavigate();
+  const navigate = useGo();
   const sorted = [...recipes].sort((a, b) => Number(favs.includes(b.id)) - Number(favs.includes(a.id)) || b.updatedAt - a.updatedAt);
 
   return (

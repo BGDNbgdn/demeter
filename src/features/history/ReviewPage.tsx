@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useGo } from '../../components/navigation';
 import { IconButton } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { Card, EmptyState, PageHeader, SectionTitle } from '../../components/ui/misc';
@@ -16,7 +16,7 @@ const KIND_COLOR: Record<string, string> = { good: 'var(--ok)', short: 'var(--da
 export default function ReviewPage() {
   const logs = useAppStore(s => s.logs);
   const targets = useAppStore(s => s.targets);
-  const navigate = useNavigate();
+  const navigate = useGo();
   const today = todayStr();
   const [anchor, setAnchor] = useState(today);
   const r = useMemo(() => buildWeekReview(logs, targets.protein, anchor, today), [logs, targets.protein, anchor, today]);

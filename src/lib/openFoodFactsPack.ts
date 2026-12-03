@@ -29,7 +29,8 @@ export function foodFromOffProduct(p: OffProduct, id: string, now = Date.now()):
     id, name: p.name, ...(p.brand ? { brand: p.brand } : {}), category: 'custom',
     proteinPer100g: p.proteinPer100g, carbsPer100g: p.carbsPer100g, fatPer100g: p.fatPer100g, caloriesPer100g: p.caloriesPer100g,
     ...(p.fiberPer100g !== undefined ? { fiberPer100g: p.fiberPer100g } : {}),
-    isLiquid: false, nutritionBasis: 'as-packaged', source: 'imported', barcode: p.code,
+    isLiquid: !!p.isLiquid, nutritionBasis: 'as-packaged', source: 'imported', barcode: p.code,
+    ...(p.genericName ? { genericName: p.genericName } : {}),
     ...(p.servingG ? { servings: [{ label: p.servingLabel ?? `${p.servingG} g`, grams: p.servingG }] } : {}),
     createdAt: now, updatedAt: now,
   };

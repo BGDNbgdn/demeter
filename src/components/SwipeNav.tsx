@@ -1,8 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
+import { SWIPE_ORDER, useGo } from './navigation';
 
-/** The pages you can swipe between, in tab order (Kitchen's four views sit together). */
-export const SWIPE_ORDER = ['/', '/foods', '/recipes', '/fridge', '/plan', '/shop', '/value', '/history', '/settings'];
+export { SWIPE_ORDER };
 
 const EDGE = 24; // the screen edges belong to iOS (back gesture)
 const MIN_DX = 80;
@@ -28,10 +28,10 @@ function blocked(el: Element | null): boolean {
 
 /** Swipe left/right anywhere on a page to move to the next/previous tab. */
 export function SwipeNav() {
-  const navigate = useNavigate();
+  const go = useGo();
   const { pathname } = useLocation();
-  const path = useRef(pathname);
-  path.current = pathname;
+  const ref = useRef({ pathname, go });
+  ref.current = { pathname, go };
 
   useEffect(() => {
     let start: { x: number; y: number; t: number } | null = null;
@@ -47,25 +47,12 @@ export function SwipeNav() {
       const s = start; start = null;
       if (!s || document.body.style.overflow === 'hidden') return;
       const t = e.changedTouches[0];
-      const to = swipeTarget(path.current, t.clientX - s.x, t.clientY - s.y, Date.now() - s.t);
-      if (to) navigate(to);
+      const to = swipeTarget(ref.current.pathname, t.clientX - s.x, t.clientY - s.y, Date.now() - s.t);
+      if (to) ref.current.go(to);
     };
     document.addEventListener('touchstart', onStart, { passive: true });
     document.addEventListener('touchend', onEnd, { passive: true });
     return () => { document.removeEventListener('touchstart', onStart); document.removeEventListener('touchend', onEnd); };
-  }, [navigate]);
+  }, []);
   return null;
-}
-
-/** Slides the new page in from the side it is "next to" (only for the swipeable tab pages). */
-export function PageTransition({ children }: { children: ReactNode }) {
-  const { pathname } = useLocation();
-  const prev = useRef(pathname);
-  const dir = useRef<'fwd' | 'back' | 'none'>('none');
-  if (prev.current !== pathname) {
-    const a = SWIPE_ORDER.indexOf(prev.current); const b = SWIPE_ORDER.indexOf(pathname);
-    dir.current = a < 0 || b < 0 ? 'none' : b > a ? 'fwd' : 'back';
-    prev.current = pathname;
-  }
-  return <div key={pathname} className={dir.current === 'fwd' ? 'anim-page-fwd' : dir.current === 'back' ? 'anim-page-back' : undefined}>{children}</div>;
 }

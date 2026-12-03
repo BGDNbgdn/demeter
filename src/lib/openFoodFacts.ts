@@ -5,9 +5,10 @@
  */
 import type { Food } from '../types';
 import { parsePackGrams } from './openFoodFactsPack';
+import { genericFromCategories } from './shoppingName';
 
 const BASE = 'https://world.openfoodfacts.org';
-const FIELDS = 'code,product_name,brands,nutriments,serving_size,serving_quantity,quantity';
+const FIELDS = 'code,product_name,brands,nutriments,serving_size,serving_quantity,quantity,categories_tags';
 
 export type OffErrorKind = 'offline' | 'timeout' | 'http' | 'not-found' | 'incomplete' | 'parse';
 export class OffError extends Error {
@@ -27,6 +28,9 @@ export interface OffProduct {
   servingLabel?: string;
   /** Size of the whole pack in grams (from the "quantity" label), when readable. */
   packG?: number;
+  /** Shopping-list name derived from the product's categories ("Bread"). */
+  genericName?: string;
+  isLiquid?: boolean;
 }
 
 type Nutriments = Record<string, number | string | undefined>;
@@ -38,6 +42,7 @@ interface RawProduct {
   serving_size?: string;
   serving_quantity?: number | string;
   quantity?: string;
+  categories_tags?: string[];
 }
 
 const num = (v: unknown): number | undefined => {
@@ -60,6 +65,7 @@ export function parseOffProduct(p: RawProduct): OffProduct | null {
   if (!name || kcal === undefined || (protein === undefined && carbs === undefined && fat === undefined)) return null;
   const servingG = num(p.serving_quantity);
   const packG = parsePackGrams(p.quantity);
+  const genericName = genericFromCategories(p.categories_tags);
   return {
     code: String(p.code ?? ''),
     name,
@@ -71,6 +77,8 @@ export function parseOffProduct(p: RawProduct): OffProduct | null {
     ...(num(n['fiber_100g']) !== undefined ? { fiberPer100g: num(n['fiber_100g']) } : {}),
     ...(servingG && servingG > 0 ? { servingG, servingLabel: p.serving_size || `${servingG} g` } : {}),
     ...(packG ? { packG } : {}),
+    ...(genericName ? { genericName } : {}),
+    ...(/\d\s*(ml|cl|dl|l)\b/i.test(p.quantity ?? '') ? { isLiquid: true } : {}),
   };
 }
 
