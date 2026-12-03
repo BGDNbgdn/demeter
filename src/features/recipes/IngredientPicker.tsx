@@ -15,7 +15,7 @@ import { newId } from '../../utils/id';
  * Pick a food from the database, from what is in your fridge, by scanning its barcode — or create a custom one.
  * With `onPickMany` you tick several (recipes: add all the ingredients in one go).
  */
-export function IngredientPicker({ open, onClose, onPick, onPickMany, title, hint = true, allowCustom = true }: {
+export function IngredientPicker({ open, onClose, onPick, onPickMany, title, hint = true, allowCustom = true, suggest }: {
   open: boolean; onClose: () => void; onPick: (food: Food) => void;
   /** Multi-select mode: tapping toggles, the footer adds everything ticked. */
   onPickMany?: (foods: Food[]) => void;
@@ -24,6 +24,8 @@ export function IngredientPicker({ open, onClose, onPick, onPickMany, title, hin
   /** Show the "pick the raw version" tip (recipes only). */
   hint?: boolean;
   allowCustom?: boolean;
+  /** Shown first, e.g. the products in your fridge that fit the line being cooked. */
+  suggest?: Food[];
 }) {
   const multi = !!onPickMany;
   const [mode, setMode] = useState<'search' | 'custom'>('search');
@@ -102,7 +104,8 @@ export function IngredientPicker({ open, onClose, onPick, onPickMany, title, hin
             results.map(row)
           ) : (
             <>
-              {fridge.length > 0 && <><SectionTitle right={<span className="text-[12px] text-muted">{fridge.length}</span>}>In my fridge</SectionTitle>{fridge.map(row)}</>}
+              {suggest && suggest.length > 0 && <><SectionTitle>Matches in your fridge</SectionTitle>{suggest.map(row)}</>}
+              {fridge.some(f => !suggest?.some(s => s.id === f.id)) && <><SectionTitle>In my fridge</SectionTitle>{fridge.filter(f => !suggest?.some(s => s.id === f.id)).map(row)}</>}
               {recent.length > 0 && <><SectionTitle>Recent</SectionTitle>{recent.map(row)}</>}
               {favs.length > 0 && <><SectionTitle>Favorites</SectionTitle>{favs.map(row)}</>}
             </>

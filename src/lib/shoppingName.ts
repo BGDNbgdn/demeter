@@ -61,6 +61,20 @@ export function genericFromKeywords(name: string): string | undefined {
 const STORES = /\b(carrefour|auchan|leclerc|lidl|aldi|monoprix|casino|intermarche|intermarché|franprix|picard|tesco|u bio|bio|selection|sélection|classic|discount)\b/gi;
 const SIZES = /\b\d+([.,]\d+)?\s?(kg|g|ml|cl|dl|l)\b|\bx\s?\d+\b|\b\d+\s?x\b|\d+([.,]\d+)?\s?%/gi;
 
+// built-in staples whose database name is more specific than what you'd write on a list (deliberately short and strict)
+const BUILTIN_PLAIN: Array<[RegExp, string]> = [
+  [/^(white|whole-wheat|rye|multigrain|french|sourdough|protein) bread\b/i, 'Bread'],
+  [/^(turkey )?ham\b/i, 'Ham'],
+  [/^(cheddar|swiss|gouda) cheese\b/i, 'Cheese'],
+  [/^(white|brown|basmati|jasmine|parboiled) rice\b/i, 'Rice'],
+  [/^rolled oats\b/i, 'Oats'],
+  [/^(greek |high-protein )?yogurt\b/i, 'Yogurt'],
+  [/^(pasta|whole-wheat pasta)\b/i, 'Pasta'],
+  [/^(whole|semi-skimmed|low-fat|skimmed|lactose-free) milk\b/i, 'Milk'],
+  [/^egg, whole\b/i, 'Eggs'],
+  [/^(flour|whole-wheat) tortilla\b/i, 'Tortillas'],
+];
+
 /** "Chicken breast, raw (skinless)" → "Chicken breast". */
 const tidy = (name: string) => name.replace(/\s*\([^)]*\)/g, '').split(',')[0].trim() || name.trim();
 
@@ -76,6 +90,14 @@ export function shoppingName(food: Pick<Food, 'name' | 'brand' | 'source' | 'gen
   if (food?.genericName?.trim()) return food.genericName.trim();
   const name = (food?.name ?? fallback).trim();
   if (!name) return fallback;
-  if (!food || food.source === 'builtin') return tidy(name);
+  if (!food || food.source === 'builtin') return BUILTIN_PLAIN.find(([re]) => re.test(name))?.[1] ?? tidy(name);
   return genericFromKeywords(name) ?? cleanProduct(name, food.brand);
+}
+
+/** The plain name of a recipe line: yours if you set one, otherwise guessed from its food. */
+export function lineName(
+  ing: { listName?: string; foodId?: string; name: string },
+  foodOf: (id: string) => Pick<Food, 'name' | 'brand' | 'source' | 'genericName'> | undefined,
+): string {
+  return ing.listName?.trim() || shoppingName(ing.foodId ? foodOf(ing.foodId) : undefined, ing.name);
 }

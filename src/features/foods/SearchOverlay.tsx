@@ -8,6 +8,7 @@ import { ScanButton, ScanFoodSheet } from '../openfoodfacts/ScanFoodSheet';
 import { useUI } from '../../hooks/useUI';
 import { fmtNum } from '../../lib/engine';
 import { normalize } from '../../lib/search';
+import { effectiveRecipe } from '../../lib/recipes';
 import type { Food, Recipe } from '../../types';
 
 /** Fast global search: foods + recipes. Tap a result to log it. */
@@ -55,7 +56,7 @@ export function SearchOverlay() {
       <div className="h-9 w-9 rounded-xl bg-accentsoft text-accent flex items-center justify-center"><Icon name="recipes" size={20} /></div>
       <div className="flex-1 min-w-0">
         <div className="font-medium truncate">{r.name}</div>
-        <div className="text-[13px] text-muted">Recipe · {fmtNum((r.per100Cooked ?? r.per100Raw).protein, 1)} g protein / 100 g</div>
+        <div className="text-[13px] text-muted">Recipe · {fmtNum((effectiveRecipe(r).per100Cooked ?? effectiveRecipe(r).per100Raw).protein, 1)} g protein / 100 g</div>
       </div>
     </button>
   );

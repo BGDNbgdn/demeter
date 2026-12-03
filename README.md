@@ -139,6 +139,12 @@ Weekly review (in **History → Weekly review**): average protein vs last week, 
 
 Fridge and plan are part of the data set: they sync through the same private GitHub repo (`pantry.json`, `plan.json`), are included in JSON backups (schema 3; older backups still import) and ran-out/removed items sit in the 60-day tombstone window like everything else.
 
+## Recipes before shopping, products at cooking
+
+You can write a recipe before you own anything: use the built-in generic foods (white bread, ham, cheddar…). Each ingredient has a plain **shopping-list name** (*Bread*, *Ham*; tap it to change), and that name is what the plan and shopping list use, so any brand you buy counts.
+
+When you make it, tap **Cook**: every line is filled from your fridge with the matching product (the most recently bought first). Change any line, scan something new, set a line to 0 to leave it out, double it with ×2, and enter the finished weight if you weighed it. A line with nothing matching uses the recipe's numbers and is marked as an estimate. **Cooked** saves those exact products and numbers as the batch; **Cooked & log** also opens the log. Logging uses the batch until you cook again, a later purchase never changes it, and the recipe itself is never rewritten (*Use recipe values* discards the batch).
+
 ## Camera & barcodes
 
 The scanner picks the back camera that can focus close up (the iPhone's multi-lens "triple" / "dual wide" camera switches to macro by itself), starts at **2×** so you can hold the pack a hand's length away, and remembers your lens and zoom. Buttons switch lens, zoom (1× / 2× / 3×) and turn on the light where the phone allows it. If a code still won't read, **Take a photo of the barcode** uses the iPhone's own camera and reads the picture.
@@ -209,7 +215,7 @@ npm run icons     # regenerates apple-touch-icon, 192, 512 and maskable PNGs
 src/
   components/   shared UI (bottom sheets, inputs, nav, rows…)
   features/     today · foods · recipes · kitchen (fridge, plan, shop) · history (+ weekly review) · settings · openfoodfacts · onboarding
-  lib/          engine/ (raw↔cooked, recipes, rounding) · search · logging · Open Food Facts client · kitchen (fridge/plan/shopping list) · shoppingName · camera · pantry (barcode → fridge) · review
+  lib/          engine/ (raw↔cooked, recipes, rounding) · search · logging · Open Food Facts client · kitchen (fridge/plan/shopping list) · cook (products → batch) · shoppingName · camera · pantry (barcode → fridge) · review
   db/           IndexedDB schema (idb, v3), repository, backup/restore + validation
   lib/sync/     merge rules, GitHub client, sync engine + orchestrator (see tests for two-device scenarios)
   data/         bundled food database (JSON)

@@ -78,3 +78,9 @@ export function defaultMealForNow(now = new Date()): 'breakfast' | 'lunch' | 'di
   if (h >= 17 && h < 22) return 'dinner';
   return 'snack';
 }
+
+/** For use inside a sentence: "today", "yesterday", otherwise "Mon, 30 Nov". */
+export function dayInSentence(s: string, today = todayStr()): string {
+  const label = formatDayLabel(s, today);
+  return label === 'Today' || label === 'Yesterday' || label === 'Tomorrow' ? label.toLowerCase() : label;
+}

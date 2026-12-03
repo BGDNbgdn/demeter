@@ -12,6 +12,7 @@ import { TrashSheet } from '../features/settings/TrashSheet';
 import { FridgeItemSheet } from '../features/kitchen/FridgeItemSheet';
 import { ScanSheet } from '../features/kitchen/ScanSheet';
 import { RecipePicker } from '../features/recipes/RecipePicker';
+import { CookSheet } from '../features/recipes/CookSheet';
 import { ToastHost } from './ui/misc';
 
 /** All app-wide sheets live here so any screen can open any of them. */
@@ -22,6 +23,7 @@ export function Overlays() {
       <SearchOverlay />
       <LogFoodSheet />
       <LogRecipeSheet />
+      <CookSheet />
       <RecipePicker />
       <EntryEditSheet />
       <FoodDetailSheet />

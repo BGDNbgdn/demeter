@@ -71,6 +71,26 @@ export interface RecipeIngredient {
   /** Calculated: rawWeightG × per100g / 100 */
   contribution: Macros;
   defaultRetentionPercent?: number;
+  /** The plain thing it is ("Bread"), used for the shopping list and to find your product. Guessed when empty. */
+  listName?: string;
+  /** Cooked batches only: no product was chosen, so these are the recipe's estimated values. */
+  estimated?: boolean;
+}
+
+/**
+ * What you actually made: the products picked at cooking time and their exact numbers.
+ * The recipe stays as written; logging uses the batch until you cook again.
+ */
+export interface RecipeBatch {
+  /** YYYY-MM-DD */
+  cookedAt: string;
+  ingredients: RecipeIngredient[];
+  rawTotalWeightG: number;
+  cookedTotalWeightG?: number;
+  totals: Macros;
+  per100Raw: Macros;
+  per100Cooked?: Macros;
+  portions: number;
 }
 
 export interface Recipe {
@@ -89,6 +109,8 @@ export interface Recipe {
   portionSizesG: number[];
   /** How many portions the whole dish makes. Logging "2 portions" of a 4-portion recipe logs half of it. */
   portions?: number;
+  /** The last time you cooked it, with the products you used. */
+  batch?: RecipeBatch;
   /** Portions logged on/after this date count as eaten from the current batch (YYYY-MM-DD). */
   batchStartedAt?: string;
   isFavorite?: boolean;

@@ -114,6 +114,7 @@ export function parseBackup(text: string): ParseResult {
       totals: cleanMacros(r.totals),
       per100Raw: cleanMacros(r.per100Raw),
       portions: typeof r.portions === 'number' && r.portions > 0 ? r.portions : undefined,
+      batch: isObj(r.batch) && Array.isArray(r.batch.ingredients) && typeof r.batch.cookedAt === 'string' && isObj(r.batch.totals) ? (r.batch as unknown as Recipe['batch']) : undefined,
       portionSizesG: Array.isArray(r.portionSizesG) ? (r.portionSizesG as unknown[]).filter(x => typeof x === 'number' && x > 0) as number[] : [],
       createdAt: num(r.createdAt, Date.now()), updatedAt: num(r.updatedAt, Date.now()),
     });

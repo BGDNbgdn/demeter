@@ -6,7 +6,7 @@ import { Sheet } from '../../components/ui/Sheet';
 import { useAppStore } from '../../hooks/useAppStore';
 import { useUI } from '../../hooks/useUI';
 import { fmtNum, remainingBatch } from '../../lib/engine';
-import { eatenFromBatch, portionCount, portionWeightG } from '../../lib/recipes';
+import { eatenFromBatch, effectiveRecipe, portionCount, portionWeightG } from '../../lib/recipes';
 
 export function RecipePicker() {
   const open = useUI(s => s.recipePickerOpen);
@@ -21,7 +21,8 @@ export function RecipePicker() {
           action={<Button variant="primary" onClick={() => { close(); navigate('/recipes/new'); }}>Create a recipe</Button>} />
       ) : (
         <div className="pt-1 pb-2">
-          {recipes.map(r => {
+          {recipes.map(saved => {
+            const r = effectiveRecipe(saved);
             const rem = remainingBatch(r.cookedTotalWeightG, eatenFromBatch(r, logs));
             return (
               <button key={r.id} type="button" className="w-full flex items-center gap-3 py-3 text-left border-b border-line/60 active:opacity-60"

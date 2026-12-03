@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, IconButton } from '../../components/ui/Button';
+import { Icon } from '../../components/ui/Icon';
 import { MacroGrid, Notice, Segmented } from '../../components/ui/misc';
 import { NumInput } from '../../components/ui/NumInput';
 import { Sheet } from '../../components/ui/Sheet';
@@ -9,9 +10,9 @@ import { useAppStore } from '../../hooks/useAppStore';
 import { useUI } from '../../hooks/useUI';
 import { fmtNum, nutritionForWeight, remainingBatch } from '../../lib/engine';
 import { buildLogEntry } from '../../lib/logging';
-import { eatenFromBatch, gramsToPortions, portionCount, portionWeightG, portionsToGrams, recipePer100ForLogging } from '../../lib/recipes';
+import { eatenFromBatch, effectiveRecipe, gramsToPortions, portionCount, portionWeightG, portionsToGrams, recipePer100ForLogging } from '../../lib/recipes';
 import { MEAL_TYPES, type MealType, type Recipe } from '../../types';
-import { defaultMealForNow, formatDayLabel } from '../../utils/dates';
+import { dayInSentence, defaultMealForNow, formatDayLabel } from '../../utils/dates';
 import { MEAL_LABEL } from '../foods/LogFoodSheet';
 
 export function LogRecipeSheet() {
@@ -25,7 +26,9 @@ const half = (n: number) => Math.max(0.5, Math.round(n * 2) / 2);
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Log what you ate as a number of portions (the recipe knows how many portions it makes) — or, if you prefer, in grams. */
-function Inner({ recipe, initialWeight, initialPortions, initialMeal }: { recipe: Recipe; initialWeight?: number; initialPortions?: number; initialMeal?: MealType }) {
+function Inner({ recipe: saved, initialWeight, initialPortions, initialMeal }: { recipe: Recipe; initialWeight?: number; initialPortions?: number; initialMeal?: MealType }) {
+  // if you cooked it, log what you actually made (your products, your weights)
+  const recipe = effectiveRecipe(saved);
   const addLog = useAppStore(s => s.addLog);
   const recordUsage = useAppStore(s => s.recordUsage);
   const showToast = useAppStore(s => s.showToast);
@@ -67,7 +70,18 @@ function Inner({ recipe, initialWeight, initialPortions, initialMeal }: { recipe
     <Sheet open onClose={close} title={<span className="block leading-tight"><span className="block text-[13px] font-medium text-muted">Log to {formatDayLabel(date)}</span>{recipe.name}</span>}
       footer={<Button variant="primary" size="lg" block disabled={!weight} onClick={submit}>Log {mode === 'portions' ? label(n) : weight ? `${fmtNum(weight, 0)} g` : ''} · {fmtNum(macros.protein, 1)} g protein</Button>}>
       <div className="space-y-4 pt-1">
-        {rawOnly && (
+        {saved.batch ? (
+          <p className="text-[13px] text-muted px-1" data-testid="made-with">
+            Cooked {dayInSentence(saved.batch.cookedAt)} with {saved.batch.ingredients.map(i => i.name).join(', ')}.{' '}
+            <button type="button" className="font-semibold text-accent" onClick={() => { close(); useUI.setState({ cookRecipeId: saved.id }); }}>Made it again?</button>
+          </p>
+        ) : (
+          <button type="button" className="w-full flex items-center gap-2.5 rounded-2xl bg-accentsoft px-3.5 h-12 text-left text-[14px] font-semibold text-accent active:opacity-70"
+            onClick={() => { close(); useUI.setState({ cookRecipeId: saved.id }); }}>
+            <Icon name="flame" size={18} />Cooking it now? Pick what you’re using
+          </button>
+        )}
+        {rawOnly && !saved.batch && saved.ingredients.some(i => i.nutritionBasis === 'raw') && (
           <Notice tone="warn">
             No cooked weight entered yet, so this uses the <b>raw</b> weight. Weigh the finished dish and enter it in the recipe for accurate portions.
             <button className="block mt-1 font-semibold text-accent" onClick={() => { close(); navigate(`/recipes/${recipe.id}`); }}>Open recipe</button>

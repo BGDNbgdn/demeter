@@ -5,7 +5,7 @@
  * is already in the fridge set aside. Matching is by plain name, so any brand counts.
  */
 import type { Food, FoodCategory, PantryItem, PlanLine, Recipe, Unit } from '../types';
-import { nameKey, shoppingName } from './shoppingName';
+import { lineName, nameKey, shoppingName } from './shoppingName';
 import { daysBetween, startOfWeek, toDateStr, formatShort } from '../utils/dates';
 
 export const normName = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -65,7 +65,7 @@ export function recipeItems(recipe: Pick<Recipe, 'name' | 'ingredients'>, foodOf
   const out: ItemSpec[] = [];
   for (const ing of recipe.ingredients) {
     const food = ing.foodId ? foodOf(ing.foodId) : undefined;
-    const spec: ItemSpec = { name: shoppingName(food, ing.name), amount: ing.rawWeightG * times, unit: food?.isLiquid ? 'ml' : 'g', ...(ing.foodId ? { foodId: ing.foodId } : {}), from: [recipe.name] };
+    const spec: ItemSpec = { name: lineName(ing, foodOf), amount: ing.rawWeightG * times, unit: food?.isLiquid ? 'ml' : 'g', ...(ing.foodId ? { foodId: ing.foodId } : {}), from: [recipe.name] };
     const same = out.find(x => sameItem(x as PlanLine, spec));
     if (same) same.amount = (same.amount ?? 0) + (spec.amount ?? 0); else out.push(spec);
   }

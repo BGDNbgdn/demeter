@@ -12,6 +12,7 @@ export interface DraftIngredient {
   rawWeightG: number | null;
   cookedWeightG?: number | null;
   defaultRetentionPercent?: number;
+  listName?: string;
 }
 
 export interface RecipeDraft {
@@ -82,6 +83,7 @@ export function draftFromRecipe(r: Recipe): RecipeDraft {
     ingredients: r.ingredients.map(i => ({
       id: i.id, foodId: i.foodId, name: i.name, per100g: i.per100g, nutritionBasis: i.nutritionBasis,
       rawWeightG: i.rawWeightG, cookedWeightG: i.cookedWeightG ?? null, defaultRetentionPercent: i.defaultRetentionPercent,
+      ...(i.listName ? { listName: i.listName } : {}),
     })),
     cookedTotalWeightG: r.cookedTotalWeightG ?? null,
     portionSizesG: r.portionSizesG, portions: portionCount(r), batchStartedAt: r.batchStartedAt, isFavorite: r.isFavorite, createdAt: r.createdAt,
@@ -112,6 +114,7 @@ export function recipeFromDraft(d: RecipeDraft, now = Date.now()): Recipe {
     ...(i.cookedWeightG ? { cookedWeightG: i.cookedWeightG } : {}),
     contribution: calc.ingredients[idx]?.contribution ?? nutritionForWeight(i.per100g, i.rawWeightG ?? 0),
     ...(i.defaultRetentionPercent ? { defaultRetentionPercent: i.defaultRetentionPercent } : {}),
+    ...(i.listName?.trim() ? { listName: i.listName.trim() } : {}),
   }));
   return {
     id: d.id,
@@ -154,6 +157,26 @@ export function eatenFromBatch(recipe: Pick<Recipe, 'id' | 'batchStartedAt'>, lo
 /** Per-100 g (cooked, else raw) nutrition used for logging a portion. */
 export function recipePer100ForLogging(r: Recipe): Macros {
   return r.per100Cooked ?? r.per100Raw;
+}
+
+// ---------------------------------------------------------------- the recipe as last cooked
+/**
+ * What logging and the recipe list should use: if you cooked it, the batch (your products, your weights);
+ * otherwise the recipe as written.
+ */
+export function effectiveRecipe(r: Recipe): Recipe {
+  const b = r.batch;
+  if (!b) return r;
+  const portions = b.portions > 0 ? b.portions : 1;
+  const total = b.cookedTotalWeightG ?? b.rawTotalWeightG;
+  const { cookedTotalWeightG: _c, per100Cooked: _p, ...rest } = r; void _c; void _p;
+  return {
+    ...rest,
+    ingredients: b.ingredients, rawTotalWeightG: b.rawTotalWeightG, totals: b.totals, per100Raw: b.per100Raw,
+    ...(b.cookedTotalWeightG ? { cookedTotalWeightG: b.cookedTotalWeightG } : {}),
+    ...(b.per100Cooked ? { per100Cooked: b.per100Cooked } : {}),
+    portions, portionSizesG: total > 0 ? [Math.round((total / portions) * 10) / 10] : [], batchStartedAt: b.cookedAt,
+  };
 }
 
 // ---------------------------------------------------------------- scaling

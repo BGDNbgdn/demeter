@@ -12,10 +12,11 @@ import { useAppStore } from '../../hooks/useAppStore';
 import { useUI } from '../../hooks/useUI';
 import { fmtNum, remainingBatch, scaleMacros } from '../../lib/engine';
 import {
-  applyDrift, calcDraft, describeDrift, draftFromRecipe, emptyDraft, eatenFromBatch, findIngredientDrift, ingredientFromFood, recipeFromDraft, scaleDraft, type DraftIngredient, type RecipeDraft,
+  applyDrift, calcDraft, describeDrift, draftFromRecipe, effectiveRecipe, emptyDraft, eatenFromBatch, findIngredientDrift, ingredientFromFood, nutritionForPortions, portionWeightG, recipeFromDraft, scaleDraft, type DraftIngredient, type RecipeDraft,
 } from '../../lib/recipes';
+import { lineName } from '../../lib/shoppingName';
 import { newId } from '../../utils/id';
-import { todayStr } from '../../utils/dates';
+import { dayInSentence, todayStr } from '../../utils/dates';
 import { IngredientPicker } from './IngredientPicker';
 import { ScaleSheet } from './ScaleSheet';
 import type { Food } from '../../types';
@@ -79,8 +80,12 @@ function Editor({ recipeId }: { recipeId?: string }) {
   const portionMacros = totalG > 0 ? scaleMacros(calc.totals, 1 / portions) : null;
   const hasWeights = draft.ingredients.some(i => (i.rawWeightG ?? 0) > 0);
   const canSave = draft.name.trim().length > 0 && draft.ingredients.length > 0 && hasWeights && calc.errors.length === 0;
-  const eaten = existing ? eatenFromBatch(existing, logs) : 0;
-  const remaining = remainingBatch(draft.cookedTotalWeightG, eaten, portionW > 0 ? portionW : null);
+  // "left in this batch" refers to what was cooked, if it was
+  const made = existing ? effectiveRecipe(existing) : undefined;
+  const eaten = made ? eatenFromBatch(made, logs) : 0;
+  const madePortionW = existing?.batch && made ? portionWeightG(made) : portionW;
+  const remaining = remainingBatch(existing?.batch ? made?.cookedTotalWeightG : draft.cookedTotalWeightG, eaten, madePortionW > 0 ? madePortionW : null);
+  const [nameFor, setNameFor] = useState<string | null>(null);
   const patch = (p: Partial<RecipeDraft>) => setDraft(d => ({ ...d, ...p }));
   const patchIng = (iid: string, p: Partial<DraftIngredient>) => setDraft(d => ({ ...d, ingredients: d.ingredients.map(i => (i.id === iid ? { ...i, ...p } : i)) }));
 
@@ -99,7 +104,9 @@ function Editor({ recipeId }: { recipeId?: string }) {
 
   const save = async (): Promise<string | null> => {
     if (!canSave) return null;
-    const recipe = recipeFromDraft({ ...draft, batchStartedAt: draft.batchStartedAt ?? (draft.cookedTotalWeightG ? todayStr() : undefined) });
+    const written = recipeFromDraft({ ...draft, batchStartedAt: draft.batchStartedAt ?? (draft.cookedTotalWeightG ? todayStr() : undefined) });
+    // editing the recipe must not throw away what you last cooked
+    const recipe = existing?.batch ? { ...written, batch: existing.batch, batchStartedAt: existing.batch.cookedAt } : written;
     await saveRecipe(recipe);
     const saved = { ...draft, portions: recipe.portions ?? 1, portionSizesG: recipe.portionSizesG, batchStartedAt: recipe.batchStartedAt };
     initialJson.current = JSON.stringify(saved);
@@ -119,9 +126,16 @@ function Editor({ recipeId }: { recipeId?: string }) {
     showToast('Copy saved', { tone: 'success' });
     navigate(`/recipes/${copy.id}`);
   };
-  const newBatch = () => {
-    patch({ cookedTotalWeightG: null, batchStartedAt: todayStr() });
-    showToast('New batch: weigh the finished dish, then save');
+  const openCook = async () => {
+    const rid = dirty || !recipeId ? await save() : recipeId;
+    if (rid) useUI.setState({ cookRecipeId: rid });
+  };
+  const forgetBatch = async () => {
+    if (!existing?.batch) return;
+    const before = existing;
+    const { batch: _b, ...rest } = existing; void _b;
+    await saveRecipe(rest);
+    showToast('Using the recipe’s own values again', { actionLabel: 'Undo', onAction: () => { void saveRecipe(before); } });
   };
   const applyScale = (f: number) => {
     const before = draft;
@@ -161,6 +175,28 @@ function Editor({ recipeId }: { recipeId?: string }) {
         <Field label="Recipe name">
           <TextInput value={draft.name} onChange={e => patch({ name: e.target.value })} placeholder="Chicken & potato bake" autoCapitalize="sentences" />
         </Field>
+
+        {existing?.batch && made && (
+          <Card className="space-y-2.5" data-testid="batch-card">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[16px] font-bold">Cooked {dayInSentence(existing.batch.cookedAt)}</h3>
+              <button type="button" className="text-[13px] text-muted underline" onClick={() => void forgetBatch()}>Use recipe values</button>
+            </div>
+            <ul className="text-[14px] space-y-1">
+              {existing.batch.ingredients.map(i => (
+                <li key={i.id} className="flex justify-between gap-3">
+                  <span className="min-w-0 truncate">{i.name}{i.estimated ? <span className="text-warn"> (estimate)</span> : null}</span>
+                  <span className="tabular text-muted shrink-0">{fmtNum(i.rawWeightG, 0)} g</span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-[14px] tabular">
+              1 portion ({fmtNum(portionWeightG(made), 0)} g): <b className="text-protein">{fmtNum(nutritionForPortions(made, 1).protein, 1)} g protein</b> · {fmtNum(nutritionForPortions(made, 1).calories, 0)} kcal
+            </p>
+            <p className="text-[12px] text-muted">Logging uses this. The recipe below is the plan: it goes on the shopping list.</p>
+            <Button block icon="flame" onClick={() => void openCook()}>Cook again</Button>
+          </Card>
+        )}
 
         {/* ---------------- ingredients */}
         <section>
@@ -211,6 +247,19 @@ function Editor({ recipeId }: { recipeId?: string }) {
                       <NumInput value={ing.cookedWeightG ?? null} onChange={v => patchIng(ing.id, { cookedWeightG: v })} suffix="g cooked" placeholder="Cooked weight" className="flex-1" inputClassName="h-11 !text-[16px]" aria-label={`${ing.name} cooked weight`} />
                       {res?.per100Cooked && <div className="text-[12px] text-muted w-[84px] text-right tabular shrink-0"><b className="text-protein">{fmtNum(res.per100Cooked.protein, 1)}</b> g P /100 g cooked</div>}
                     </div>
+                  )}
+                  {nameFor === ing.id ? (
+                    <div className="mt-2">
+                      <TextInput
+                        value={ing.listName ?? ''} onChange={e => patchIng(ing.id, { listName: e.target.value })} onBlur={() => setNameFor(null)}
+                        onKeyDown={e => { if (e.key === 'Enter') setNameFor(null); }} autoFocus autoCapitalize="sentences"
+                        placeholder={lineName({ ...ing, listName: undefined }, fid => foodMap.get(fid))} aria-label={`${ing.name}: name on the shopping list`}
+                      />
+                    </div>
+                  ) : (
+                    <button type="button" className="block text-[13px] text-muted mt-0.5 h-7 text-left" onClick={() => setNameFor(ing.id)}>
+                      On the shopping list as <b className="text-ink">{lineName(ing, fid => foodMap.get(fid))}</b> <Icon name="edit" size={13} className="inline -mt-0.5" />
+                    </button>
                   )}
                   {res?.errors.map(e => <p key={e.message} className="text-[12px] text-danger mt-1">{e.message}</p>)}
                   {res?.warnings.map(w => <p key={w.message} className="text-[12px] text-warn mt-1">{w.message}</p>)}
@@ -286,13 +335,15 @@ function Editor({ recipeId }: { recipeId?: string }) {
                 {existing ? ` · ${fmtNum(eaten, 0)} g already logged` : ''}
               </p>
             )}
-            <Button variant="primary" block icon="check" disabled={!canSave} onClick={logPortion}>Log 1 portion</Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button icon="flame" disabled={!canSave} onClick={() => void openCook()}>Cook</Button>
+              <Button variant="primary" icon="check" disabled={!canSave} onClick={logPortion}>Log 1 portion</Button>
+            </div>
           </Card>
         </section>
 
         {recipeId && (
           <section className="space-y-2 pt-2">
-            <Button block icon="refresh" onClick={newBatch}>Cook again (start a new batch)</Button>
             <Button block icon="copy" onClick={duplicate}>Duplicate recipe</Button>
             <Button block variant="danger" icon="trash" onClick={() => setConfirmDelete(true)}>Delete recipe</Button>
           </section>
