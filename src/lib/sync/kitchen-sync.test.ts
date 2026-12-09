@@ -16,6 +16,16 @@ describe('fridge, prices and plan sync like everything else', () => {
     expect(b.data.pantry[0]).toMatchObject({ name: 'Skyr', foodId: 'food-skyr' });
   });
 
+  it('pantry items keep their place when they sync, and moving one wins by being newer', async () => {
+    const { a, b } = setup();
+    a.pantryItem('rice', 'Rice').place = 'pantry';
+    await a.sync(); await b.sync();
+    expect(b.data.pantry[0].place).toBe('pantry');
+    b.data.pantry[0] = { ...b.data.pantry[0], place: 'fridge', updatedAt: tick() };
+    await b.sync(); await a.sync();
+    expect(a.data.pantry[0].place).toBe('fridge');
+  });
+
   it('"ran out" on one device removes it on the other; putting it back later wins over the older removal', async () => {
     const { a, b } = setup();
     a.pantryItem('chicken'); await a.sync(); await b.sync();

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../../components/ui/Button';
-import { Field, MacroLine, Notice, TextInput } from '../../components/ui/misc';
+import { Field, MacroLine, Notice, Segmented, TextInput } from '../../components/ui/misc';
 import { NumInput } from '../../components/ui/NumInput';
 import { Sheet } from '../../components/ui/Sheet';
 import { useAppStore } from '../../hooks/useAppStore';
@@ -8,9 +8,9 @@ import { useUI } from '../../hooks/useUI';
 import { foodPer100 } from '../../lib/engine';
 import { OffError, lookupBarcode } from '../../lib/openFoodFacts';
 import { foodFromOffProduct } from '../../lib/openFoodFactsPack';
-import type { Food, PantryItem } from '../../types';
+import type { Food, PantryItem, Place } from '../../types';
 import { newId } from '../../utils/id';
-import { boughtDate, boughtLabel } from '../../lib/kitchen';
+import { boughtDate, boughtLabel, placeOf } from '../../lib/kitchen';
 import { todayStr } from '../../utils/dates';
 import { IngredientPicker } from '../recipes/IngredientPicker';
 
@@ -30,6 +30,7 @@ function Inner({ item }: { item: PantryItem }) {
   const [amount, setAmount] = useState<number | null>(item.amountG ?? null);
   const [pack, setPack] = useState<number | null>(item.packG ?? null);
   const [bought, setBought] = useState(boughtDate(item));
+  const [place, setPlace] = useState<Place>(placeOf(item));
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,6 +40,7 @@ function Inner({ item }: { item: PantryItem }) {
     if (amount != null && amount >= 0) next.amountG = amount; else delete next.amountG;
     if (pack != null && pack > 0) next.packG = pack; else delete next.packG;
     if (/^\d{4}-\d{2}-\d{2}$/.test(bought)) next.boughtAt = bought;
+    if (place === 'pantry') next.place = 'pantry'; else delete next.place;
     return next;
   };
   const save = async () => { await savePantryItem(patchFromAmounts()); close(); };
@@ -95,7 +97,7 @@ function Inner({ item }: { item: PantryItem }) {
               <div className="text-[12px] text-muted mt-1">per 100 g{food.nutritionBasis === 'raw' ? ' (raw)' : food.nutritionBasis === 'cooked' ? ' (cooked)' : ''}</div>
             </div>
           ) : (
-            <Notice tone="warn"><span className="text-[13px]">The food behind this item was deleted. You can still keep it in the fridge.</span></Notice>
+            <Notice tone="warn"><span className="text-[13px]">The food behind this item was deleted. You can still keep it here.</span></Notice>
           )}
 
           <div className="grid grid-cols-2 gap-3">
@@ -105,6 +107,11 @@ function Inner({ item }: { item: PantryItem }) {
             <Field label="Pack size" hint="One pack, in grams">
               <NumInput value={pack} onChange={setPack} suffix="g" placeholder="–" aria-label="Pack size in grams" />
             </Field>
+          </div>
+
+          <div>
+            <div className="text-[13px] font-medium text-muted mb-1.5 px-1">Kept in</div>
+            <Segmented value={place} onChange={setPlace} options={[{ value: 'fridge', label: 'Fridge' }, { value: 'pantry', label: 'Pantry' }]} />
           </div>
 
           <div>

@@ -55,6 +55,22 @@ export function dailyTotals(entries: MealLogEntry[], dates: string[]): DayTotal[
   });
 }
 
+/** An entry made with "Quick add": only macros, no food or recipe behind it. */
+export const isManualEntry = (e: Pick<MealLogEntry, 'foodId' | 'recipeId'>) => !e.foodId && !e.recipeId;
+
+/** The latest distinct quick entries (same name and numbers count once), newest first, to add again in one tap. */
+export function recentManualEntries(entries: MealLogEntry[], limit = 6): MealLogEntry[] {
+  const seen = new Set<string>();
+  const out: MealLogEntry[] = [];
+  for (const e of entries.filter(isManualEntry).sort((a, b) => b.createdAt - a.createdAt)) {
+    const key = [e.name.trim().toLowerCase(), ...[e.calories, e.protein, e.carbs, e.fat].map(Math.round)].join('|');
+    if (seen.has(key)) continue;
+    seen.add(key); out.push(e);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
 /** Manual "quick add" entry — macros entered directly, no food behind it. */
 export function buildManualLogEntry(input: { date: string; mealType: MealType; name: string; macros: Macros }, now = Date.now()): MealLogEntry {
   return {

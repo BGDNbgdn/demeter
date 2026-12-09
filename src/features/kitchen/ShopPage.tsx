@@ -12,7 +12,7 @@ import { KitchenShell } from './KitchenShell';
 import { WeekNav } from './WeekNav';
 import { useWeek } from './useWeek';
 
-/** The week's list at the shop: tick as you go. What the fridge already has is set aside. */
+/** The week's list at the shop: tick as you go. What you already have at home is set aside. */
 export function ShopPage() {
   const week = useWeek(s => s.week);
   const plan = useAppStore(s => s.plan);
@@ -38,18 +38,18 @@ export function ShopPage() {
     }
   };
 
-  const row = ({ line, inFridge }: ShopRow, tickable: boolean) => (
+  const row = ({ line, inFridge, inPlace }: ShopRow, tickable: boolean) => (
     <button
       key={line.id} type="button" disabled={!tickable} aria-pressed={tickable ? !!line.done : undefined}
       onClick={() => void savePlanLine({ ...line, done: !line.done })}
       className="w-full flex items-center gap-3 px-4 py-3 text-left border-b border-line/70 last:border-b-0 active:bg-surface2"
     >
       <span className={cn('h-7 w-7 shrink-0 rounded-full flex items-center justify-center border-2', line.done || !tickable ? 'bg-grad border-transparent' : 'border-muted/50 text-transparent')} style={{ boxShadow: 'none' }}>
-        <Icon name={tickable ? 'check' : 'fridge'} size={15} strokeWidth={3} />
+        <Icon name={tickable ? 'check' : inPlace === 'pantry' ? 'foods' : 'fridge'} size={15} strokeWidth={3} />
       </span>
       <span className="flex-1 min-w-0">
         <span className={cn('block text-[17px] font-semibold leading-snug truncate', (line.done || !tickable) && 'text-muted', line.done && 'line-through')}>{line.name}</span>
-        {inFridge && !tickable ? <span className="block text-[12px] text-muted truncate">in your fridge: {inFridge}</span> : null}
+        {inFridge && !tickable ? <span className="block text-[12px] text-muted truncate">in your {inPlace === 'pantry' ? 'pantry' : 'fridge'}: {inFridge}</span> : null}
       </span>
       <span className={cn('text-[16px] font-bold tabular shrink-0', (line.done || !tickable) && 'text-muted')}>{fmtAmount(line.amount, line.unit)}</span>
     </button>
@@ -73,12 +73,12 @@ export function ShopPage() {
 
             {list.toBuy.length > 0
               ? <Card className="!p-0 overflow-hidden" data-testid="shop-list">{list.toBuy.map(r => row(r, true))}</Card>
-              : <EmptyState icon="check" title="Nothing to buy" body="Everything on this week’s list is already in your fridge." />}
+              : <EmptyState icon="check" title="Nothing to buy" body="Everything on this week’s list is already at home." />}
 
             {list.have.length > 0 && (
               <div>
                 <button type="button" className="w-full flex items-center justify-between px-1 pt-2 pb-2 text-[13px] uppercase tracking-wider font-semibold text-muted" onClick={() => setShowHave(v => !v)} aria-expanded={showHave}>
-                  <span>Already in your fridge ({list.have.length})</span>
+                  <span>Already at home ({list.have.length})</span>
                   <Icon name={showHave ? 'chevD' : 'chevR'} size={16} />
                 </button>
                 {showHave && <Card className="!p-0 overflow-hidden">{list.have.map(r => row(r, false))}</Card>}
@@ -86,8 +86,8 @@ export function ShopPage() {
             )}
 
             <SectionTitle>Back home</SectionTitle>
-            <Button block icon="scan" onClick={() => useUI.setState({ scanOpen: true })}>Scan what you bought</Button>
-            <p className="text-[12px] text-muted px-1">Any brand counts: scanning puts the exact product (with its own macros) in your fridge.</p>
+            <Button block icon="scan" onClick={() => useUI.setState({ scanOpen: true, scanPlace: 'auto' })}>Scan what you bought</Button>
+            <p className="text-[12px] text-muted px-1">Any brand counts: scanning puts the exact product (with its own macros) in your fridge or pantry.</p>
           </>
         )}
       </div>

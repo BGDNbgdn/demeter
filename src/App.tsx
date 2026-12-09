@@ -11,7 +11,7 @@ import { RecipeEditorPage } from './features/recipes/RecipeEditorPage';
 import { RecipesPage } from './features/recipes/RecipesPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { TodayPage } from './features/today/TodayPage';
-import { FridgePage } from './features/kitchen/FridgePage';
+import { FridgePage, PantryPage } from './features/kitchen/StockPage';
 import { PlanPage } from './features/kitchen/PlanPage';
 import { ShopPage } from './features/kitchen/ShopPage';
 import { useAppStore } from './hooks/useAppStore';
@@ -72,6 +72,7 @@ export default function App() {
             <Route path="/recipes" element={<RecipesPage />} />
             <Route path="/recipes/:id" element={<RecipeEditorPage />} />
             <Route path="/fridge" element={<FridgePage />} />
+            <Route path="/pantry" element={<PantryPage />} />
             <Route path="/plan" element={<PlanPage />} />
             <Route path="/shop" element={<ShopPage />} />
             <Route path="/history" element={<HistoryPage />} />

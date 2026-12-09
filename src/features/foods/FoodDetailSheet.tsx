@@ -18,10 +18,11 @@ export function FoodDetailSheet() {
   const deleteFood = useAppStore(s => s.deleteFood);
   const restoreFood = useAppStore(s => s.restoreFood);
   const showToast = useAppStore(s => s.showToast);
-  const fridgeItemId = useAppStore(s => (id ? pantryItemForFood(s.pantry, id)?.id : undefined));
-  const addToFridge = useAppStore(s => s.addFoodToFridge);
-  const removeFromFridge = useAppStore(s => s.removePantryItem);
-  const restoreToFridge = useAppStore(s => s.restorePantryItem);
+  const fridgeItemId = useAppStore(s => (id ? pantryItemForFood(s.pantry, id, 'fridge')?.id : undefined));
+  const pantryItemId = useAppStore(s => (id ? pantryItemForFood(s.pantry, id, 'pantry')?.id : undefined));
+  const addToKitchen = useAppStore(s => s.addFoodToKitchen);
+  const removeFromKitchen = useAppStore(s => s.removePantryItem);
+  const restoreToKitchen = useAppStore(s => s.restorePantryItem);
   const navigate = useNavigate();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const close = () => useUI.setState({ foodDetailId: null });
@@ -81,15 +82,19 @@ export function FoodDetailSheet() {
           </div>
         )}
 
-        <button type="button" aria-pressed={!!fridgeItemId} data-testid="fridge-toggle"
-          className={`w-full flex items-center gap-2.5 rounded-2xl px-4 h-14 text-left active:opacity-70 ${fridgeItemId ? 'bg-accentsoft text-accent' : 'bg-surface2'}`}
-          onClick={async () => {
-            if (fridgeItemId) { const iid = fridgeItemId; await removeFromFridge(iid); showToast('Out of the fridge', { actionLabel: 'Undo', onAction: () => { void restoreToFridge(iid); } }); }
-            else { await addToFridge(food); showToast(`${food.name} is in your fridge`, { tone: 'success' }); }
-          }}>
-          <Icon name={fridgeItemId ? 'check' : 'fridge'} size={20} />
-          <span className="text-[15px] font-medium">{fridgeItemId ? 'In my fridge' : 'Add to my fridge'}</span>
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          {([['fridge', fridgeItemId, 'fridge', 'In my fridge', 'Add to my fridge'], ['pantry', pantryItemId, 'foods', 'In my pantry', 'Add to my pantry']] as const).map(([place, itemId, icon, on, off]) => (
+            <button key={place} type="button" aria-pressed={!!itemId} data-testid={`${place}-toggle`}
+              className={`flex items-center gap-2.5 rounded-2xl px-4 h-14 text-left active:opacity-70 ${itemId ? 'bg-accentsoft text-accent' : 'bg-surface2'}`}
+              onClick={async () => {
+                if (itemId) { await removeFromKitchen(itemId); showToast(`Out of the ${place}`, { actionLabel: 'Undo', onAction: () => { void restoreToKitchen(itemId); } }); }
+                else { await addToKitchen(food, { place }); showToast(`${food.name} is in your ${place}`, { tone: 'success' }); }
+              }}>
+              <Icon name={itemId ? 'check' : icon} size={20} />
+              <span className="text-[15px] font-medium leading-tight">{itemId ? on : off}</span>
+            </button>
+          ))}
+        </div>
 
         <div className="text-[13px] text-muted px-1">Source: {sourceLabel}</div>
         {food.note && <p className="text-[13px] text-muted px-1">{food.note}</p>}

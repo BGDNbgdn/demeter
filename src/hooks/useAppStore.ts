@@ -7,9 +7,9 @@ import { createFoodSearcher, type FoodSearcher } from '../lib/search';
 import { purgeExpired, splitLive } from '../lib/trash';
 import { newId } from '../utils/id';
 import { todayStr } from '../utils/dates';
-import { isLegacyLine, legacyItems, linesToCopy, pantryItemForFood, recipeItems, upsertItem, type ItemSpec } from '../lib/kitchen';
+import { isLegacyLine, legacyItems, linesToCopy, pantryItemForFood, placeOf, recipeItems, upsertItem, type ItemSpec } from '../lib/kitchen';
 import type {
-  AllData, AppSettings, DailyTargets, Food, FoodPrice, FoodUsage, MealLogEntry, MealType, PantryItem, PlanLine, Recipe, Snapshot, SyncErrorKind,
+  AllData, AppSettings, DailyTargets, Food, FoodPrice, FoodUsage, MealLogEntry, MealType, PantryItem, PlanLine, Place, Recipe, Snapshot, SyncErrorKind,
 } from '../types';
 
 export interface Toast {
@@ -51,7 +51,7 @@ interface AppState {
   recipes: Recipe[];
   logs: MealLogEntry[];
   trash: Trash;
-  /** My fridge (live items). Items taken out stay in `trash.pantry` for a while — they power "ran out recently". */
+  /** Everything at home — fridge and pantry (see `place`) — live items. Items taken out stay in `trash.pantry` for a while — they power "ran out recently". */
   pantry: PantryItem[];
   /** Live prices by food id. */
   prices: Record<string, FoodPrice>;
@@ -87,10 +87,13 @@ interface AppState {
   restoreRecipe(id: string): Promise<void>;
   toggleFavoriteRecipe(id: string): Promise<void>;
 
-  /** Put a food in the fridge (or bring back one that ran out). `existed` is true if it was already there. */
-  addFoodToFridge(food: Food, extra?: Partial<Pick<PantryItem, 'packG' | 'amountG' | 'barcode'>>): Promise<{ item: PantryItem; existed: boolean }>;
+  /**
+   * Put a food at home — the fridge unless `extra.place` says pantry — or bring back one that ran out.
+   * `existed` is true if it was already there (in that place).
+   */
+  addFoodToKitchen(food: Food, extra?: Partial<Pick<PantryItem, 'packG' | 'amountG' | 'barcode' | 'place'>>): Promise<{ item: PantryItem; existed: boolean }>;
   /** A scanned barcode we could not identify (yet): keep it so it can be named later. */
-  addUnidentifiedToFridge(barcode: string, name?: string): Promise<PantryItem>;
+  addUnidentifiedToKitchen(barcode: string, name?: string, place?: Place): Promise<PantryItem>;
   savePantryItem(item: PantryItem): Promise<void>;
   removePantryItem(id: string): Promise<void>;
   restorePantryItem(id: string): Promise<void>;
@@ -338,29 +341,33 @@ export const useAppStore = create<AppState>((set, get) => {
     },
 
     // ---------------------------------------------------------------- my fridge
-    async addFoodToFridge(food, extra = {}) {
-      const have = pantryItemForFood(get().pantry, food.id);
+    async addFoodToKitchen(food, extra = {}) {
+      const place: Place = extra.place ?? 'fridge';
+      const have = pantryItemForFood(get().pantry, food.id, place);
       if (have) return { item: have, existed: true };
       const now = Date.now();
-      const gone = get().trash.pantry.filter(i => i.foodId === food.id).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+      const gone = get().trash.pantry.filter(i => i.foodId === food.id && placeOf(i) === place).sort((a, b) => b.updatedAt - a.updatedAt)[0];
       let item: PantryItem;
       if (gone) {
         // it ran out and is back: reuse the record (keeps barcode & pack size); the old amount is no longer valid
         const { deletedAt: _d, amountG: _a, ...rest } = gone; void _d; void _a;
-        item = { ...rest, ...extra, boughtAt: todayStr(), updatedAt: now };
+        item = { ...rest, ...extra, ...(place === 'pantry' ? { place } : {}), boughtAt: todayStr(), updatedAt: now };
       } else {
         item = {
           id: newId('pan'), foodId: food.id, name: food.name, ...(food.brand ? { brand: food.brand } : {}),
-          ...(food.barcode ? { barcode: food.barcode } : {}), ...extra, boughtAt: todayStr(), createdAt: now, updatedAt: now,
+          ...(food.barcode ? { barcode: food.barcode } : {}), ...extra, ...(place === 'pantry' ? { place } : {}), boughtAt: todayStr(), createdAt: now, updatedAt: now,
         };
       }
+      if (place === 'fridge') delete item.place; // the fridge is the default, and older data has no field
       set(s => ({ pantry: [item, ...s.pantry], trash: { ...s.trash, pantry: s.trash.pantry.filter(i => i.id !== item.id) } }));
       await guard(() => repo.putPantry(item));
       return { item, existed: false };
     },
-    async addUnidentifiedToFridge(barcode, name) {
+    async addUnidentifiedToKitchen(barcode, name, place = 'fridge') {
       const now = Date.now();
-      const item: PantryItem = { id: newId('pan'), name: name?.trim() || `Unknown product ${barcode}`, barcode, boughtAt: todayStr(), createdAt: now, updatedAt: now };
+      const item: PantryItem = {
+        id: newId('pan'), name: name?.trim() || `Unknown product ${barcode}`, barcode, ...(place === 'pantry' ? { place } : {}), boughtAt: todayStr(), createdAt: now, updatedAt: now,
+      };
       set(s => ({ pantry: [item, ...s.pantry] }));
       await guard(() => repo.putPantry(item));
       return item;

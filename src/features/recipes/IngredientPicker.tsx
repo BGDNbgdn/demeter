@@ -8,11 +8,12 @@ import { Sheet } from '../../components/ui/Sheet';
 import { useAppStore } from '../../hooks/useAppStore';
 import { ScanButton, ScanFoodSheet } from '../openfoodfacts/ScanFoodSheet';
 import { atwaterKcal } from '../../lib/engine';
-import type { Food, NutritionBasis } from '../../types';
+import { byOldest, placeOf } from '../../lib/kitchen';
+import type { Food, NutritionBasis, Place } from '../../types';
 import { newId } from '../../utils/id';
 
 /**
- * Pick a food from the database, from what is in your fridge, by scanning its barcode — or create a custom one.
+ * Pick a food from the database, from what is in your fridge or pantry, by scanning its barcode — or create a custom one.
  * With `onPickMany` you tick several (recipes: add all the ingredients in one go).
  */
 export function IngredientPicker({ open, onClose, onPick, onPickMany, title, hint = true, allowCustom = true, suggest }: {
@@ -24,7 +25,7 @@ export function IngredientPicker({ open, onClose, onPick, onPickMany, title, hin
   /** Show the "pick the raw version" tip (recipes only). */
   hint?: boolean;
   allowCustom?: boolean;
-  /** Shown first, e.g. the products in your fridge that fit the line being cooked. */
+  /** Shown first, e.g. the products at home that fit the line being cooked. */
   suggest?: Food[];
 }) {
   const multi = !!onPickMany;
@@ -45,15 +46,18 @@ export function IngredientPicker({ open, onClose, onPick, onPickMany, title, hin
     [usage, foodMap],
   );
   const favs = useMemo(() => favIds.map(i => foodMap.get(i)).filter((f): f is Food => !!f).slice(0, 8), [favIds, foodMap]);
-  /** What you have at home, oldest first — the natural list to cook from. */
-  const fridge = useMemo(() => {
-    const seen = new Set<string>(); const out: Food[] = [];
-    for (const i of [...pantry].sort((a, b) => (a.boughtAt ?? '').localeCompare(b.boughtAt ?? ''))) {
+  /** What you have at home, oldest first — the natural list to cook from. Fridge and pantry separately. */
+  const home = useMemo(() => {
+    const out: Record<Place, Food[]> = { fridge: [], pantry: [] };
+    const seen = new Set<string>();
+    for (const i of [...pantry].sort(byOldest)) {
       const f = i.foodId ? foodMap.get(i.foodId) : undefined;
-      if (f && !seen.has(f.id)) { seen.add(f.id); out.push(f); }
+      const key = `${placeOf(i)}:${f?.id}`;
+      if (f && !seen.has(key)) { seen.add(key); out[placeOf(i)].push(f); }
     }
     return out;
   }, [pantry, foodMap]);
+  const notSuggested = (list: Food[]) => list.filter(f => !suggest?.some(s => s.id === f.id));
 
   const reset = () => { setQ(''); setMode('search'); setSelected(new Map()); };
   const pick = (f: Food) => { reset(); onPick(f); };
@@ -104,8 +108,9 @@ export function IngredientPicker({ open, onClose, onPick, onPickMany, title, hin
             results.map(row)
           ) : (
             <>
-              {suggest && suggest.length > 0 && <><SectionTitle>Matches in your fridge</SectionTitle>{suggest.map(row)}</>}
-              {fridge.some(f => !suggest?.some(s => s.id === f.id)) && <><SectionTitle>In my fridge</SectionTitle>{fridge.filter(f => !suggest?.some(s => s.id === f.id)).map(row)}</>}
+              {suggest && suggest.length > 0 && <><SectionTitle>Matches at home</SectionTitle>{suggest.map(row)}</>}
+              {notSuggested(home.pantry).length > 0 && <><SectionTitle>In my pantry</SectionTitle>{notSuggested(home.pantry).map(row)}</>}
+              {notSuggested(home.fridge).length > 0 && <><SectionTitle>In my fridge</SectionTitle>{notSuggested(home.fridge).map(row)}</>}
               {recent.length > 0 && <><SectionTitle>Recent</SectionTitle>{recent.map(row)}</>}
               {favs.length > 0 && <><SectionTitle>Favorites</SectionTitle>{favs.map(row)}</>}
             </>

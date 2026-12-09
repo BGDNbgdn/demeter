@@ -119,12 +119,17 @@ export interface Recipe {
   deletedAt?: number;
 }
 
+/** Where something is kept at home. Rice, pasta and bread live in the pantry, not the fridge. */
+export type Place = 'fridge' | 'pantry';
+
 /**
- * Something that is in the fridge / freezer / cupboard right now ("my fridge").
+ * Something that is at home right now: in the fridge (or freezer) or in the pantry (cupboard).
  * Taking it out ("ran out") is a soft delete, so it syncs and can be put back with one tap.
  */
 export interface PantryItem {
   id: string;
+  /** Missing = the fridge (everything saved before the pantry existed). */
+  place?: Place;
   /** Food in the database (built-in or custom). Missing while a scanned barcode is still unidentified. */
   foodId?: string;
   name: string;

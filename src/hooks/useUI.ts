@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { MealType } from '../types';
+import type { MealType, Place } from '../types';
 
 /** Ephemeral UI state: which sheets/overlays are open. Lets any screen open any sheet. */
 interface UIState {
@@ -15,8 +15,10 @@ interface UIState {
   recipePickerOpen: boolean;
   introOpen: boolean;
   trashOpen: boolean;
-  /** "Scan groceries" sheet (continuous barcode scanning into My fridge). */
+  /** "Scan groceries" sheet (continuous barcode scanning into the fridge / pantry). */
   scanOpen: boolean;
+  /** Where scanned groceries go: guessed per product (auto), or always the fridge / the pantry. */
+  scanPlace: 'auto' | Place;
   /** Recipe being cooked (picking the products used). */
   cookRecipeId: string | null;
   /** Fridge item detail sheet. */
@@ -28,7 +30,7 @@ interface UIState {
 const CLOSED = {
   searchOpen: false, addMenuOpen: false, logFood: null, logRecipe: null, editEntryId: null, foodDetailId: null,
   foodForm: null, quickAddOpen: false, offOpen: false, recipePickerOpen: false, introOpen: false, trashOpen: false,
-  scanOpen: false, pantryItemId: null, cookRecipeId: null,
+  scanOpen: false, scanPlace: 'auto' as const, pantryItemId: null, cookRecipeId: null,
 };
 
 export const useUI = create<UIState>(set => ({

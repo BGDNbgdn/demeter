@@ -125,19 +125,24 @@ Demeter can keep your iPhone, iPad and computer in step. There is no Demeter ser
 - **Ingredient changed?** Recipes keep a snapshot of each ingredient so they never change behind your back. If you later edit the food (or an app update changes a built-in value), the recipe shows *“Chicken changed: protein 20 → 24 g — Update this recipe”*. Past log entries are never rewritten.
 - **Streak:** a day counts when your protein reaches **75% of your protein target** (so 120 g for a 160 g target) — the number of meals or calories doesn't matter. Today never breaks a streak while it is still in progress. Uses your current target for past days.
 
-## Kitchen: fridge, week plan, shopping list
+## Kitchen: fridge, pantry, week plan, shopping list
 
-The **Kitchen** tab has three views.
+The **Kitchen** tab has four views.
 
 - **Fridge** — what you have right now. After shopping tap **Scan groceries** and beep each barcode: the camera stays open, every product is looked up (Open Food Facts, online) and goes straight into your fridge. Scan the same product twice and it says "Already in your fridge". A barcode that can't be identified is still saved and shows under *Needs a name*. You can also add or remove any food by name, or use **Quick toggle** chips. **✕** or a left swipe means *ran out* (undo is one tap).
+- **Pantry** — the same idea for what is *not* in the fridge: rice, pasta, bread, oil, flour, tins… Open it, tap the foods you have (an empty pantry starts with common staples to tap), or **Scan groceries**. The scanner's **Auto** setting puts dry goods in the pantry and the rest in the fridge — or force **Fridge** / **Pantry** for the whole trip, and move any scanned item with the button on its row. Any item can also be moved later (*Kept in* on the item), and a food's detail sheet has both an *In my fridge* and an *In my pantry* toggle. Recipes, **Cook** and the shopping list look at the fridge and the pantry together; the ingredient picker lists **In my pantry** and **In my fridge** separately so rice and pasta are easy to find.
 - **Plan** — the week's list: plain items and quantities (g / kg / ml / L / pieces), no brands and no macros. **Add recipe** puts its ingredients on the list ("Sandwich" → *Bread 80 g, Ham 60 g, Cheese 30 g*, whatever brands you scanned), adding the same thing again adds up; **Add item** is free text. *Copy last week* in one tap.
-- **Shop** — the same list as a checklist: tick as you go (ticked items stay in place, crossed out); anything the fridge already has — any brand — is set aside. **Share** sends the list as text.
+- **Shop** — the same list as a checklist: tick as you go (ticked items stay in place, crossed out); anything you already have at home (fridge or pantry) — any brand — is set aside and tells you where it is. **Share** sends the list as text.
 
 The plain name of a scanned product ("Pain de mie Carrefour" → *Bread*) comes from its Open Food Facts category, or from the words in its name (French and English). Change it any time: edit the product (*On the shopping list as*) or rename the item on the plan.
 
 Weekly review (in **History → Weekly review**): average protein vs last week, days that reached 75% of your goal, protein by day and by meal, your top protein sources, your weakest weekday over the last 8 weeks — and one concrete suggestion that only ever uses foods you actually eat. Days with nothing logged are not counted as zero; today only counts once it already reaches the threshold. Everything is computed on the device from your log.
 
-Fridge and plan are part of the data set: they sync through the same private GitHub repo (`pantry.json`, `plan.json`), are included in JSON backups (schema 3; older backups still import) and ran-out/removed items sit in the 60-day tombstone window like everything else.
+Fridge, pantry and plan are part of the data set (a pantry item is a fridge record with `place: 'pantry'`; records without it are in the fridge): they sync through the same private GitHub repo (`pantry.json`, `plan.json`), are included in JSON backups (schema 3; older backups still import) and ran-out/removed items sit in the 60-day tombstone window like everything else.
+
+## Logging just the numbers
+
+For a restaurant dinner or anything you only know the totals of: on **Today** tap **Just macros** (or **+ → Quick add calories & macros**), optionally name it ("Restaurant dinner"), enter calories and/or protein (carbs and fat are optional; calories are worked out from the macros if you leave them empty), pick the meal. Entries you made before are listed under **Again** — tap one to fill in its name and numbers.
 
 ## Recipes before shopping, products at cooking
 
@@ -154,7 +159,7 @@ The scanner picks the back camera that can focus close up (the iPhone's multi-le
 - **Recipe portions:** a recipe says how many portions it makes (*This recipe makes 4 portions*). Logging it asks for **portions**, not grams: a 1 kg dish that makes 4 portions logs 500 g — and half of every macro — when you log 2 portions; a 150 g dish set as 1 portion logs 150 g with all its protein. Half portions work too (0.5 steps), and a *Grams* tab is there for odd amounts. Recipes made before this existed take their old saved portion size. Entries show "2 portions · 700 g".
 - **Scan a barcode wherever you add food:** the search in *Add food*, the *Foods* page and the ingredient picker (recipes) all have a scan button. A product you already have is found offline; otherwise it is looked up on Open Food Facts and saved as a food. In the recipe maker scanning keeps going so you can scan several ingredients. The ingredient picker also lists **what is in your fridge** (oldest first) and lets you tick several at once.
 - **Fridge:** every item remembers **when it was bought** (today by default; editable). Rows show "Bought 3 days ago" (amber from a week), there is an *Oldest first* sort and a note about the oldest item.
-- **Swipes:** swipe a row **left** to reveal *Delete* / *Ran out* (a long swipe does it straight away, and every one has *Undo*) — on Today entries, recipes, fridge items and plan lines. Swipe **left/right anywhere** on a page to go to the next/previous tab (Today → Foods → Recipes → Kitchen views → History → Settings). Sideways-scrolling strips, the week strip and open sheets are left alone, and the screen edges still belong to iOS.
+- **Swipes:** swipe a row **left** to reveal *Delete* / *Ran out* (a long swipe does it straight away, and every one has *Undo*) — on Today entries, recipes, fridge items and plan lines. Swipe **left/right anywhere** on a page to go to the next/previous tab (Today → Foods → Recipes → Kitchen views (Fridge, Pantry, Plan, Shop) → History → Settings). Sideways-scrolling strips, the week strip and open sheets are left alone, and the screen edges still belong to iOS.
 - **iPhone keyboard:** bottom sheets are sized to the visible area (the visual viewport), so when the keyboard opens the sheet shrinks above it instead of sliding off-screen.
 
 ## Backup & restore format
@@ -214,8 +219,8 @@ npm run icons     # regenerates apple-touch-icon, 192, 512 and maskable PNGs
 ```
 src/
   components/   shared UI (bottom sheets, inputs, nav, rows…)
-  features/     today · foods · recipes · kitchen (fridge, plan, shop) · history (+ weekly review) · settings · openfoodfacts · onboarding
-  lib/          engine/ (raw↔cooked, recipes, rounding) · search · logging · Open Food Facts client · kitchen (fridge/plan/shopping list) · cook (products → batch) · shoppingName · camera · pantry (barcode → fridge) · review
+  features/     today · foods · recipes · kitchen (fridge, pantry, plan, shop) · history (+ weekly review) · settings · openfoodfacts · onboarding
+  lib/          engine/ (raw↔cooked, recipes, rounding) · search · logging · Open Food Facts client · kitchen (fridge, pantry/plan/shopping list) · cook (products → batch) · shoppingName · camera · pantry (barcode → fridge) · review
   db/           IndexedDB schema (idb, v3), repository, backup/restore + validation
   lib/sync/     merge rules, GitHub client, sync engine + orchestrator (see tests for two-device scenarios)
   data/         bundled food database (JSON)

@@ -34,7 +34,8 @@ describe('swipe between pages', () => {
     expect(swipeTarget('/', -120, 5, 200)).toBe('/foods');
     expect(swipeTarget('/foods', 120, 5, 200)).toBe('/');
     expect(swipeTarget('/recipes', -120, 5, 200)).toBe('/fridge'); // Kitchen's views follow Recipes
-    expect(swipeTarget('/fridge', -120, 5, 200)).toBe('/plan');
+    expect(swipeTarget('/fridge', -120, 5, 200)).toBe('/pantry');
+    expect(swipeTarget('/pantry', -120, 5, 200)).toBe('/plan');
     expect(swipeTarget('/shop', -120, 5, 200)).toBe('/history');
   });
   it('does nothing at the ends, on other pages, or for slow / short / diagonal drags', () => {

@@ -1,10 +1,10 @@
 /**
- * "My fridge", the weekly list and the shopping list. Pure functions, no I/O.
+ * "My fridge", "my pantry", the weekly list and the shopping list. Pure functions, no I/O.
  *
  * The week's list is plain items with quantities ("Bread · 160 g"). The shopping list is that list, with what
  * is already in the fridge set aside. Matching is by plain name, so any brand counts.
  */
-import type { Food, FoodCategory, PantryItem, PlanLine, Recipe, Unit } from '../types';
+import type { Food, FoodCategory, PantryItem, PlanLine, Place, Recipe, Unit } from '../types';
 import { lineName, nameKey, shoppingName } from './shoppingName';
 import { daysBetween, startOfWeek, toDateStr, formatShort } from '../utils/dates';
 
@@ -17,12 +17,52 @@ export const weekStart = (date: string) => startOfWeek(date);
 // ------------------------------------------------------------------ fridge
 export const liveItems = (items: PantryItem[]) => items.filter(i => !i.deletedAt);
 
-export function pantryItemForFood(pantry: PantryItem[], foodId: string): PantryItem | undefined {
-  return pantry.find(i => !i.deletedAt && i.foodId === foodId);
+/** Where an item is kept. Anything saved before the pantry existed is in the fridge. */
+export const placeOf = (item: Pick<PantryItem, 'place'>): Place => item.place ?? 'fridge';
+export const PLACE_LABEL: Record<Place, string> = { fridge: 'Fridge', pantry: 'Pantry' };
+
+/** The item for this food — in `place` only, or anywhere at home when no place is given. */
+export function pantryItemForFood(pantry: PantryItem[], foodId: string, place?: Place): PantryItem | undefined {
+  return pantry.find(i => !i.deletedAt && i.foodId === foodId && (!place || placeOf(i) === place));
 }
 export function pantryItemForBarcode(pantry: PantryItem[], code: string): PantryItem | undefined {
   const c = normCode(code);
   return c ? pantry.find(i => !i.deletedAt && i.barcode && normCode(i.barcode) === c) : undefined;
+}
+
+// ------------------------------------------------------------------ where things are kept
+const keySet = (names: string[]) => new Set(names.map(nameKey));
+/** Plain names (see shoppingName) of things that live in a cupboard. Singular and plural, because the match is exact. */
+const PANTRY_NAMES = keySet([
+  'Bread', 'Baguette', 'Tortillas', 'Tortilla', 'Wraps', 'Pasta', 'Rice', 'Oats', 'Muesli', 'Granola', 'Cereal', 'Flour', 'Sugar', 'Honey', 'Oil', 'Olive oil',
+  'Peanut butter', 'Potatoes', 'Potato', 'Onions', 'Onion', 'Garlic', 'Bananas', 'Banana', 'Tomato sauce', 'Ketchup', 'Mustard', 'Whey protein', 'Juice',
+]);
+// words in a scanned product's name (French and English) that mean dry or canned goods
+const PANTRY_WORDS = /\b(lentil|lentille|bean|haricot|chickpea|pois chiche|conserve|canned|biscuit|cookie|chocolat|chocolate|confiture|jam|soupe|soup|noodle|nouille|couscous|semoule|quinoa|farine|sucre|huile|vinaigre|vinegar|cafe|coffee|chip|cracker|noix|nut|amande|almond|cereal|cereale|riz|rice|pain|bread|baguette|tortilla|avoine|oat|muesli|granola|miel|honey|creatine|tartiner|nutella|cacao|cocoa|syrup|sirop|spaghetti|penne|fusilli|tagliatelle|macaroni|lasagne)\b/;
+const PANTRY_CATEGORIES: FoodCategory[] = ['carb', 'fat', 'snack', 'supplement', 'beverage'];
+// inside a pantry-ish category, but kept cold
+const COLD_NAMES = /^(butter|margarine|low-fat spread|lard)\b|\b(ice cream|frozen|sorbet|pudding|cake|pie)\b/i;
+
+/** Where a food most likely lives, so scanning rice puts it in the pantry without you asking. Always correctable. */
+export function defaultPlace(food: Pick<Food, 'name' | 'brand' | 'source' | 'genericName' | 'category'> | undefined): Place {
+  if (!food) return 'fridge';
+  if (PANTRY_NAMES.has(nameKey(shoppingName(food)))) return 'pantry';
+  if (food.source !== 'builtin' && PANTRY_WORDS.test(nameKey(food.name))) return 'pantry';
+  if (PANTRY_CATEGORIES.includes(food.category) && !COLD_NAMES.test(food.name)) return 'pantry';
+  return 'fridge';
+}
+
+const STARTERS = ['Rice', 'Pasta', 'Oats', 'Bread', 'Flour', 'Olive oil', 'Peanut butter', 'Honey', 'Sugar', 'Potato'];
+
+/** A few common staples to tap on an empty pantry: the dry version of each (nobody keeps cooked rice in a cupboard). */
+export function starterFoods(foods: Food[], place: Place): Food[] {
+  if (place !== 'pantry') return [];
+  const out: Food[] = [];
+  for (const wanted of STARTERS) {
+    const f = foods.find(x => !x.deletedAt && x.source === 'builtin' && nameKey(shoppingName(x)) === nameKey(wanted) && !/cooked|boiled|baked|fried|mashed|fries|hash|salad/i.test(x.name));
+    if (f && !out.includes(f)) out.push(f);
+  }
+  return out;
 }
 
 export const CATEGORY_ORDER: FoodCategory[] = ['protein', 'dairy', 'vegetable', 'fruit', 'carb', 'fat', 'sauce', 'beverage', 'supplement', 'snack', 'other', 'custom'];
@@ -91,7 +131,7 @@ export function linesToCopy(lines: PlanLine[], from: string, to: string): PlanLi
 }
 
 // ------------------------------------------------------------------ shopping
-export interface ShopRow { line: PlanLine; /** Name of what is in the fridge that covers it. */ inFridge?: string }
+export interface ShopRow { line: PlanLine; /** Name of what you have at home that covers it. */ inFridge?: string; /** Where that is. */ inPlace?: Place }
 
 export interface ShoppingList {
   /** To get, in list order. Ticked items stay here (crossed out) so nothing jumps around. */
@@ -103,16 +143,16 @@ export interface ShoppingList {
 }
 
 export function shoppingList(lines: PlanLine[], pantry: PantryItem[], foodOf: (id: string) => Food | undefined): ShoppingList {
-  const fridge = new Map<string, string>();
+  const fridge = new Map<string, { name: string; place: Place }>();
   for (const i of pantry) {
     if (i.deletedAt) continue;
     const key = nameKey(shoppingName(i.foodId ? foodOf(i.foodId) : undefined, i.name));
-    if (!fridge.has(key)) fridge.set(key, i.name);
+    if (!fridge.has(key)) fridge.set(key, { name: i.name, place: placeOf(i) });
   }
   const rows: ShopRow[] = lines
     .filter(l => !l.deletedAt && !isLegacyLine(l))
     .sort((a, b) => a.createdAt - b.createdAt)
-    .map(line => { const inFridge = fridge.get(nameKey(line.name)); return { line, ...(inFridge ? { inFridge } : {}) }; });
+    .map(line => { const at = fridge.get(nameKey(line.name)); return { line, ...(at ? { inFridge: at.name, inPlace: at.place } : {}) }; });
   const toBuy = rows.filter(r => !r.inFridge || r.line.done);
   return { toBuy, have: rows.filter(r => r.inFridge && !r.line.done), remaining: toBuy.filter(r => !r.line.done).length };
 }

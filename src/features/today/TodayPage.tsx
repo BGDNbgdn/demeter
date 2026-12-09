@@ -264,7 +264,7 @@ function EntryRow({ e }: { e: MealLogEntry }) {
   );
 }
 
-/** Quick-add chips: frequent foods & recipes (one tap opens the log sheet pre-filled with the last amount). */
+/** Quick-add chips: "Just macros" first (no food, only numbers), then frequent foods & recipes (one tap opens the log sheet pre-filled with the last amount). */
 function QuickAddRow() {
   const usage = useAppStore(s => s.usage);
   const foodMap = useAppStore(s => s.foodMap);
@@ -290,10 +290,12 @@ function QuickAddRow() {
     }
     return out;
   }, [usage, foodMap, recipes, favIds]);
-  if (!items.length) return null;
   return (
     <div className="mt-2.5">
       <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-4 px-4">
+        <button type="button" data-testid="just-macros" onClick={() => useUI.setState({ quickAddOpen: true })} className="glass shrink-0 h-12 px-5 rounded-full text-[16px] font-bold active:opacity-70 flex items-center gap-2">
+          <Icon name="flame" size={18} strokeWidth={2.5} className="shrink-0 text-fat" /><span>Just macros</span>
+        </button>
         {items.map(i => (
           <button key={i.key} type="button" onClick={i.onClick} className="glass shrink-0 h-12 px-5 rounded-full text-[16px] font-bold active:opacity-70 flex items-center gap-2 max-w-[210px]">
             <Icon name="plus" size={18} strokeWidth={2.5} className="shrink-0" /><span className="truncate">{i.label}</span>

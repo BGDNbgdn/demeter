@@ -147,6 +147,7 @@ export function parseBackup(text: string): ParseResult {
       ...(typeof x.amountG === 'number' && x.amountG >= 0 ? { amountG: x.amountG } : {}),
       ...(typeof x.packG === 'number' && x.packG > 0 ? { packG: x.packG } : {}),
       boughtAt: typeof x.boughtAt === 'string' && DATE_RE.test(x.boughtAt) ? x.boughtAt : undefined,
+      place: x.place === 'pantry' || x.place === 'fridge' ? x.place : undefined,
     });
   }
   const prices: FoodPrice[] = [];

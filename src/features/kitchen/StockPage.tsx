@@ -10,9 +10,9 @@ import { useAppStore } from '../../hooks/useAppStore';
 import { useUI } from '../../hooks/useUI';
 import { fmtNum } from '../../lib/engine';
 import { chipName } from '../../lib/foodNames';
-import { CATEGORY_ORDER, ageInDays, boughtLabel, byOldest, pantryItemForFood } from '../../lib/kitchen';
+import { CATEGORY_ORDER, ageInDays, boughtLabel, byOldest, defaultPlace, pantryItemForFood, placeOf, starterFoods } from '../../lib/kitchen';
 import { todayStr } from '../../utils/dates';
-import type { Food, FoodCategory, PantryItem } from '../../types';
+import type { Food, FoodCategory, PantryItem, Place } from '../../types';
 import { categoryLabel } from '../foods/FoodFormSheet';
 import { KitchenShell } from './KitchenShell';
 import { cn } from '../../utils/cn';
@@ -20,15 +20,33 @@ import { cn } from '../../utils/cn';
 const QUICK_LIMIT = 18;
 const short = (s: string, n = 26) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
-/** My fridge: what you have right now. Scan groceries after shopping, or flip foods on and off in one tap. */
-export function FridgePage() {
-  const pantry = useAppStore(s => s.pantry);
+const WORDS: Record<Place, { name: string; what: string; emptyTitle: string; emptyBody: string; chipsHint: string; out: string }> = {
+  fridge: {
+    name: 'fridge', what: 'in my fridge', emptyTitle: 'Your fridge is empty',
+    emptyBody: 'After shopping, tap Scan groceries and beep each barcode — or tap foods below to mark what you have.',
+    chipsHint: 'Your usual foods. Tap to say you have it — tap again when it’s gone.', out: 'is out of the fridge',
+  },
+  pantry: {
+    name: 'pantry', what: 'in my pantry', emptyTitle: 'Your pantry is empty',
+    emptyBody: 'Rice, pasta, bread, oil, flour… Scan them after shopping, or tap the foods below to mark what you have. Then they are one tap away when you build a recipe.',
+    chipsHint: 'Tap what you have in the cupboard — tap again when it’s gone.', out: 'is out of the pantry',
+  },
+};
+
+export const FridgePage = () => <StockPage place="fridge" />;
+export const PantryPage = () => <StockPage place="pantry" />;
+
+/** What you have at home right now, for one place: the fridge or the pantry. Scan groceries, or flip foods on and off in one tap. */
+function StockPage({ place }: { place: Place }) {
+  const words = WORDS[place];
+  const everything = useAppStore(s => s.pantry);
+  const pantry = useMemo(() => everything.filter(i => placeOf(i) === place), [everything, place]);
   const gone = useAppStore(s => s.trash.pantry);
   const foodMap = useAppStore(s => s.foodMap);
   const searcher = useAppStore(s => s.searcher);
   const usage = useAppStore(s => s.usage);
   const favIds = useAppStore(s => s.settings.favoriteFoodIds);
-  const addFood = useAppStore(s => s.addFoodToFridge);
+  const addFood = useAppStore(s => s.addFoodToKitchen);
   const removeItem = useAppStore(s => s.removePantryItem);
   const restoreItem = useAppStore(s => s.restorePantryItem);
   const showToast = useAppStore(s => s.showToast);
@@ -39,27 +57,33 @@ export function FridgePage() {
 
   const results = useMemo(() => (dq.trim().length >= 2 ? searcher.search(dq, undefined, 'relevance', 12) : []), [searcher, dq]);
 
-  /** Foods offered as one-tap toggles: what you eat most, favourites, and what recently ran out. */
+  /** Foods offered as one-tap toggles: what you eat most, favourites, and what recently ran out — the ones that belong here. */
   // chips keep their order while you are on the page, so nothing moves under your finger
   const chipOrder = useRef<string[]>([]);
   const quick = useMemo(() => {
     const ids: string[] = [];
-    const push = (id?: string) => { if (id && foodMap.has(id) && !ids.includes(id)) ids.push(id); };
+    const push = (id?: string) => {
+      const f = id ? foodMap.get(id) : undefined;
+      // a food you keep in this place anyway always qualifies; otherwise go by where such a food usually lives
+      if (f && !ids.includes(f.id) && (defaultPlace(f) === place || pantryItemForFood(everything, f.id, place))) ids.push(f.id);
+    };
     Object.values(usage).filter(u => !u.key.startsWith('recipe:')).sort((a, b) => b.count - a.count || b.lastUsedAt - a.lastUsedAt).forEach(u => push(u.key));
     favIds.forEach(push);
-    [...gone].sort((a, b) => b.updatedAt - a.updatedAt).forEach(g => push(g.foodId));
+    [...gone].filter(g => placeOf(g) === place).sort((a, b) => b.updatedAt - a.updatedAt).forEach(g => push(g.foodId));
+    if (ids.length < 8) starterFoods([...foodMap.values()], place).forEach(f => push(f.id));
     const wanted = ids.slice(0, QUICK_LIMIT);
     chipOrder.current = [...chipOrder.current.filter(id => foodMap.has(id)), ...wanted.filter(id => !chipOrder.current.includes(id))];
     return chipOrder.current.map(id => foodMap.get(id) as Food);
-  }, [usage, favIds, gone, foodMap]);
+    // `everything` is only read to include foods already kept here; chips must not reshuffle when you tap one
+  }, [usage, favIds, gone, foodMap, place]);
 
   const toggle = async (food: Food) => {
-    const have = pantryItemForFood(pantry, food.id);
+    const have = pantryItemForFood(pantry, food.id, place);
     if (have) {
       await removeItem(have.id);
-      showToast(`${short(food.name)} is out of the fridge`, { actionLabel: 'Undo', onAction: () => { void restoreItem(have.id); } });
+      showToast(`${short(food.name)} ${words.out}`, { actionLabel: 'Undo', onAction: () => { void restoreItem(have.id); } });
     } else {
-      await addFood(food);
+      await addFood(food, { place });
     }
   };
 
@@ -117,9 +141,9 @@ export function FridgePage() {
   };
 
   return (
-    <KitchenShell title="Kitchen" subtitle={pantry.length ? `${pantry.length} item${pantry.length === 1 ? '' : 's'} in my fridge` : 'My fridge'}>
+    <KitchenShell title="Kitchen" subtitle={pantry.length ? `${pantry.length} item${pantry.length === 1 ? '' : 's'} ${words.what}` : `My ${words.name}`}>
       <div className="space-y-3 pt-2">
-        <Button variant="primary" size="lg" block icon="scan" onClick={() => useUI.setState({ scanOpen: true })}>Scan groceries</Button>
+        <Button variant="primary" size="lg" block icon="scan" onClick={() => useUI.setState({ scanOpen: true, scanPlace: place === 'pantry' ? 'pantry' : 'auto' })}>Scan groceries</Button>
 
         <label className="glass flex items-center gap-2.5 h-[54px] rounded-full px-[18px] text-muted">
           <Icon name="search" size={20} />
@@ -135,7 +159,7 @@ export function FridgePage() {
         <Card className="!p-2 mt-3">
           {results.length === 0 && <p className="text-center text-muted py-5">No match. Try another word.</p>}
           {results.map(f => {
-            const have = !!pantryItemForFood(pantry, f.id);
+            const have = !!pantryItemForFood(pantry, f.id, place);
             return (
               <button key={f.id} type="button" onClick={() => void toggle(f)} aria-pressed={have}
                 className="w-full flex items-center gap-3 py-2.5 px-2 text-left border-b border-line/60 last:border-b-0 active:opacity-60">
@@ -144,7 +168,7 @@ export function FridgePage() {
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-[16px] font-medium leading-snug line-clamp-2">{f.name}</span>
-                  <span className="block text-[12px] text-muted">{have ? 'In my fridge — tap to remove' : 'Tap to add'}{f.brand ? ` · ${f.brand}` : ''}</span>
+                  <span className="block text-[12px] text-muted">{have ? `In my ${words.name} — tap to remove` : 'Tap to add'}{f.brand ? ` · ${f.brand}` : ''}</span>
                 </span>
                 <span className="text-[16px] font-bold text-protein tabular shrink-0">{fmtNum(f.proteinPer100g, 1)}<span className="text-[11px]">g</span></span>
               </button>
@@ -170,8 +194,8 @@ export function FridgePage() {
 
           {pantry.length === 0 ? (
             <EmptyState
-              icon="fridge" title="Your fridge is empty"
-              body="After shopping, tap Scan groceries and beep each barcode — or tap foods below to mark what you have."
+              icon={place === 'pantry' ? 'foods' : 'fridge'} title={words.emptyTitle}
+              body={words.emptyBody}
             />
           ) : sort === 'oldest' ? (
             <Card className="!p-2 mt-3">{oldestFirst.map(row)}</Card>
@@ -187,10 +211,10 @@ export function FridgePage() {
           {quick.length > 0 && (
             <>
               <SectionTitle>Quick toggle</SectionTitle>
-              <p className="text-[13px] text-muted px-1 -mt-1 mb-2.5">Your usual foods. Tap to say you have it — tap again when it’s gone.</p>
+              <p className="text-[13px] text-muted px-1 -mt-1 mb-2.5">{words.chipsHint}</p>
               <div className="flex flex-wrap gap-2">
                 {quick.map(f => {
-                  const have = !!pantryItemForFood(pantry, f.id);
+                  const have = !!pantryItemForFood(pantry, f.id, place);
                   return (
                     <Chip key={f.id} active={have} onClick={e => keepInPlace(e.currentTarget, () => flushSync(() => { void toggle(f); }))} aria-pressed={have} className="inline-flex items-center gap-1.5">
                       {have && <Icon name="check" size={15} strokeWidth={2.6} />}{chipName(f.name)}

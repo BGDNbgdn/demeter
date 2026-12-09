@@ -7,7 +7,7 @@ const TABS: Array<{ to: string; label: string; icon: IconName; /** other routes 
   { to: '/', label: 'Today', icon: 'today' },
   { to: '/foods', label: 'Foods', icon: 'foods' },
   { to: '/recipes', label: 'Recipes', icon: 'recipes' },
-  { to: '/fridge', label: 'Kitchen', icon: 'fridge', also: ['/plan', '/shop'] },
+  { to: '/fridge', label: 'Kitchen', icon: 'fridge', also: ['/pantry', '/plan', '/shop'] },
   { to: '/history', label: 'History', icon: 'history', also: ['/review'] },
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ];

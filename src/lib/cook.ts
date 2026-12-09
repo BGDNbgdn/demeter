@@ -1,6 +1,6 @@
 /**
  * Cooking a recipe: for each line, which product did you actually use?
- * The recipe says "Ham, 60 g"; your fridge says which ham. The result (a batch) freezes those products' numbers,
+ * The recipe says "Ham, 60 g"; your fridge and pantry say which ham. The result (a batch) freezes those products' numbers,
  * so buying something else later never changes food you already made.
  */
 import type { Food, PantryItem, Recipe, RecipeBatch, RecipeIngredient } from '../types';
@@ -10,7 +10,7 @@ import { lineName, nameKey, shoppingName } from './shoppingName';
 
 type FoodOf = (id: string) => Food | undefined;
 
-/** Foods in the fridge that can be this line, the most recently bought first. */
+/** Foods at home (fridge or pantry) that can be this line, the most recently bought first. */
 export function matchesFor(ing: Pick<RecipeIngredient, 'listName' | 'foodId' | 'name'>, pantry: PantryItem[], foodOf: FoodOf): Food[] {
   const key = nameKey(lineName(ing, foodOf));
   const newest = pantry
@@ -35,7 +35,7 @@ export interface CookLine {
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-/** The cooking screen's starting point: amounts from the recipe, products from the fridge. */
+/** The cooking screen's starting point: amounts from the recipe, products from your fridge and pantry. */
 export function startCook(recipe: Pick<Recipe, 'ingredients'>, pantry: PantryItem[], foodOf: FoodOf, times = 1): CookLine[] {
   return recipe.ingredients.map(ing => ({
     ingredientId: ing.id,

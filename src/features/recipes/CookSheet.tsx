@@ -9,7 +9,7 @@ import { useAppStore } from '../../hooks/useAppStore';
 import { useUI } from '../../hooks/useUI';
 import { estimatedCookedWeight, makeBatch, matchesFor, startCook, type CookLine } from '../../lib/cook';
 import { fmtNum } from '../../lib/engine';
-import { pantryItemForFood } from '../../lib/kitchen';
+import { pantryItemForFood, placeOf } from '../../lib/kitchen';
 import { effectiveRecipe, nutritionForPortions, portionCount, portionWeightG } from '../../lib/recipes';
 import type { Recipe } from '../../types';
 import { todayStr } from '../../utils/dates';
@@ -24,7 +24,7 @@ export function CookSheet() {
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-/** "What did you actually use?" — each line is filled from the fridge; change any of them, then Cooked. */
+/** "What did you actually use?" — each line is filled from your fridge and pantry; change any of them, then Cooked. */
 function Inner({ recipe }: { recipe: Recipe }) {
   const foodMap = useAppStore(s => s.foodMap);
   const pantry = useAppStore(s => s.pantry);
@@ -82,7 +82,8 @@ function Inner({ recipe }: { recipe: Recipe }) {
 
           <div data-testid="cook-lines">
             {lines.map(l => {
-              const inFridge = l.food ? !!pantryItemForFood(pantry, l.food.id) : false;
+              const home = l.food ? pantryItemForFood(pantry, l.food.id) : undefined;
+              const at = home ? placeOf(home) : null;
               return (
                 <div key={l.ingredientId} className="py-3 border-b border-line/60">
                   <div className="flex items-center gap-3">
@@ -90,11 +91,11 @@ function Inner({ recipe }: { recipe: Recipe }) {
                     <NumInput className="w-28" inputClassName="h-11 !text-[16px] text-right" value={l.amountG} onChange={v => patchLine(l.ingredientId, { amountG: v })} suffix="g" placeholder="0" aria-label={`${l.listName} amount used in grams`} />
                   </div>
                   <button type="button" onClick={() => setPicking(l.ingredientId)} className="mt-2 w-full min-h-11 flex items-center gap-2.5 rounded-2xl bg-surface2 px-3 py-2 text-left active:bg-surface3">
-                    <Icon name={l.food ? (inFridge ? 'fridge' : 'check') : 'alert'} size={18} className={l.food ? 'text-ok' : 'text-warn'} />
+                    <Icon name={l.food ? (at === 'pantry' ? 'foods' : at ? 'fridge' : 'check') : 'alert'} size={18} className={l.food ? 'text-ok' : 'text-warn'} />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[14px] font-medium truncate">{l.food ? l.food.name : 'Not in your fridge'}</span>
+                      <span className="block text-[14px] font-medium truncate">{l.food ? l.food.name : 'Not at home'}</span>
                       <span className="block text-[12px] text-muted truncate">
-                        {l.food ? `${fmtNum(l.food.proteinPer100g, 1)} g protein /100 g${inFridge ? ' · from your fridge' : ''}` : 'Using the recipe’s estimate'}
+                        {l.food ? `${fmtNum(l.food.proteinPer100g, 1)} g protein /100 g${at ? ` · from your ${at}` : ''}` : 'Using the recipe’s estimate'}
                       </span>
                     </span>
                     <span className="text-[13px] font-semibold text-accent shrink-0">{l.food ? 'Change' : 'Pick'}</span>

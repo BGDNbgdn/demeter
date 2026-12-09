@@ -253,4 +253,14 @@ describe('database v3 (fridge, prices, plan)', () => {
     expect(r.data.prices.map(p => p.id)).toEqual(['h']);
     expect(r.data.plan.map(p => p.id)).toEqual(['q']);
   });
+
+  it('remembers whether something is in the fridge or the pantry, and ignores any other value', () => {
+    const r = parseBackup(JSON.stringify({
+      app: 'Demeter', schemaVersion: 3,
+      data: { pantry: [{ id: 'a', name: 'Rice', place: 'pantry' }, { id: 'b', name: 'Ham', place: 'fridge' }, { id: 'c', name: 'Old' }, { id: 'd', name: 'Odd', place: 'garage' }] },
+    }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.pantry.map(p => p.place)).toEqual(['pantry', 'fridge', undefined, undefined]);
+  });
 });
