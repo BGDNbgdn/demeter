@@ -24,8 +24,8 @@ export default defineConfig({
         lang: 'en',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#1a0638',
-        theme_color: '#230a63',
+        background_color: '#5f6ca6',
+        theme_color: '#46709f',
         categories: ['health', 'food', 'lifestyle'],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },

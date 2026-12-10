@@ -24,7 +24,7 @@ export function UpdateBanner() {
     <div className="fixed top-0 inset-x-0 z-[85] pt-safe">
       <div className="mx-3 mt-2 flex items-center gap-3 rounded-2xl bg-grad px-4 py-2.5">
         <span className="flex-1 text-[14px] font-medium">A new version of Demeter is ready.</span>
-        <Button size="sm" variant="secondary" className="!bg-black/15 !text-[#2b0a4d]" onClick={() => void update?.()}>Update</Button>
+        <Button size="sm" variant="secondary" className="!bg-black/15 !text-[#3c1a5a]" onClick={() => void update?.()}>Update</Button>
       </div>
     </div>
   );

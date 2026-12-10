@@ -13,7 +13,6 @@ import { MEAL_TYPES, type Food, type MealLogEntry, type Recipe } from '../../typ
 import { addDays, dateRange, formatDayLabel, parseDateStr, startOfWeek, todayStr } from '../../utils/dates';
 import { MEAL_LABEL } from '../foods/LogFoodSheet';
 import { cn } from '../../utils/cn';
-import { BackupReminder } from '../settings/BackupReminder';
 import { SyncAlert } from '../settings/SyncAlert';
 
 const RING_R = 40;
@@ -78,7 +77,6 @@ export function TodayPage() {
 
       <main className="px-4 pb-6 max-w-xl mx-auto">
         <SyncAlert />
-        <BackupReminder />
 
         <WeekStrip date={date} setDate={setDate} loggedDates={loggedDates} />
 
@@ -96,7 +94,7 @@ export function TodayPage() {
               <svg viewBox="0 0 92 92" className="block h-[92px] w-[92px]" aria-hidden>
                 <defs>
                   <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor="#ff5fa2" /><stop offset=".55" stopColor="#ff8f5c" /><stop offset="1" stopColor="#ffc774" />
+                    <stop offset="0" stopColor="#ffc58a" /><stop offset=".4" stopColor="#f79c86" /><stop offset=".72" stopColor="#d88cb4" /><stop offset="1" stopColor="#a5a2ea" />
                   </linearGradient>
                 </defs>
                 <circle cx="46" cy="46" r={RING_R} fill="none" stroke="var(--surface-3)" strokeWidth="10" />
@@ -183,7 +181,7 @@ function WeekStrip({ date, setDate, loggedDates }: { date: string; setDate: (d: 
           >
             <small className="text-[12px] font-semibold">{DAY_INITIALS[i]}</small>
             <b className={cn('text-[17px] font-bold tabular', !sel && (d === today ? 'text-accent' : 'text-ink'))}>{parseDateStr(d).getDate()}</b>
-            <i className="block h-1.5 w-1.5 rounded-full" style={{ background: has ? (sel ? '#ff7a45' : 'var(--protein)') : 'transparent' }} />
+            <i className="block h-1.5 w-1.5 rounded-full" style={{ background: has ? (sel ? '#f08a5a' : 'var(--protein)') : 'transparent' }} />
           </button>
         );
       })}
@@ -214,12 +212,12 @@ function ProteinHero({ protein, goal, isToday, streak }: { protein: number; goal
           <p className="font-dot text-[60px] leading-[.95] tabular-nums" data-testid="protein-total">
             {fmtNum(protein, 0)}<small className="font-sans text-[22px] font-bold tracking-normal ml-1.5">g</small>
           </p>
-          <span className="bg-[#2b0a4d] text-white font-bold text-[15px] px-4 py-2 rounded-full tabular">{pct}%</span>
+          <span className="bg-[#3c1a5a] text-white font-bold text-[15px] px-4 py-2 rounded-full tabular">{pct}%</span>
         </div>
         <div className="flex gap-1.5 mt-3" role="img" aria-label={`${fmtNum(protein, 0)} of ${fmtNum(goal, 0)} grams of protein`}>
           {[0, 1, 2, 3, 4].map(i => {
             const f = seg > 0 ? Math.max(0, Math.min(1, (protein - i * seg) / seg)) : 0;
-            return <i key={i} className="block flex-1 h-2.5 rounded-md overflow-hidden" style={{ background: 'rgba(43,10,77,.2)' }}><b className="block h-full rounded-md" style={{ width: `${f * 100}%`, background: '#2b0a4d' }} /></i>;
+            return <i key={i} className="block flex-1 h-2.5 rounded-md overflow-hidden" style={{ background: 'rgba(60,26,90,.2)' }}><b className="block h-full rounded-md" style={{ width: `${f * 100}%`, background: '#3c1a5a' }} /></i>;
           })}
         </div>
         <div className="flex justify-between text-[12px] font-semibold mt-1.5 tabular"><span>0</span><span>{fmtNum(goal, 0)} g</span></div>

@@ -232,7 +232,7 @@ scripts/        build-foods.mjs + food-spec/, generate-icons.mjs
 public/         icons, favicon
 ```
 
-Design: a "liquid glass" look in a **GTA VI sunset palette** — deep indigo → violet → hot pink → orange → peach (dark = dusk with the sun glowing at the bottom edge, light = golden hour; macros are orange protein, violet calories, periwinkle carbs, pink fat). Frosted translucent cards (smoked in dark mode so text stays readable) over a soft gradient page, floating tab bar, dot-matrix numbers for protein and streak), in dark, light and automatic. Fonts (Figtree, Doto) are bundled with the app — no requests to Google. The tokens live in `src/index.css`; surfaces use the `glass` / `sheet-glass` / `bg-grad` classes.
+Design: a "liquid glass" look in a **Miami sunset palette** sampled from a Vice-City-style sky — steel blue → periwinkle → mauve → dusty pink → orange → peach, with plum (the palm trees) and cream (the hotel) as the supporting colours. Dark = the sky a little deeper with plum-smoked glass and white text; light = the sky as it is with cream glass and plum text. Frosted translucent cards over a soft gradient page, floating tab bar, dot-matrix numbers for protein and streak), in dark, light and automatic. Fonts (Figtree, Doto) are bundled with the app — no requests to Google. The tokens live in `src/index.css`; surfaces use the `glass` / `sheet-glass` / `bg-grad` classes.
 
 Tech: Vite · React · TypeScript · Tailwind CSS 4 · idb · Recharts · Fuse.js · vite-plugin-pwa (Workbox) · Vitest.
 

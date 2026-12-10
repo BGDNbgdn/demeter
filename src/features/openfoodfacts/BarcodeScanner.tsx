@@ -222,7 +222,7 @@ export function BarcodeScanner({ onDetect, continuous = false, hint, wide = fals
         {!error && (
           <>
             <div className="pointer-events-none absolute left-[9%] right-[9%] top-[28%] bottom-[28%] rounded-2xl border-2 border-white/80" />
-            <div className="pointer-events-none absolute left-[12%] right-[12%] top-1/2 h-0.5 -translate-y-1/2 bg-[#ff6fae] shadow-[0_0_12px_#ff6fae]" />
+            <div className="pointer-events-none absolute left-[12%] right-[12%] top-1/2 h-0.5 -translate-y-1/2 bg-[#ffb48a] shadow-[0_0_12px_#ffb48a]" />
             <div className="absolute top-2 inset-x-2 flex justify-between">
               {cams.length > 1 ? <button type="button" onClick={nextLens} className={`${pill} bg-black/55 text-white`} aria-label={`Switch camera lens, now ${lensName(lens)}`}>↻ {lensName(lens)}</button> : <span />}
               {torch !== null && <button type="button" onClick={toggleTorch} aria-pressed={torch} className={`${pill} ${torch ? 'bg-white text-black' : 'bg-black/55 text-white'}`}>Light</button>}

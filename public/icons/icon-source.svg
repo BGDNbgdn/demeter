@@ -1,25 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- Demeter icon (sunset palette). Replace this file (keep it square, 1024x1024) and run `npm run icons`. -->
+  <!-- Demeter icon (Miami sunset palette). Replace this file (keep it square, 1024x1024) and run `npm run icons`. -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2a0e78"/>
-      <stop offset="0.45" stop-color="#7a2a99"/>
-      <stop offset="0.78" stop-color="#c23d86"/>
-      <stop offset="1" stop-color="#ff8a5a"/>
+      <stop offset="0" stop-color="#5f89b8"/>
+      <stop offset="0.3" stop-color="#9a86ae"/>
+      <stop offset="0.55" stop-color="#dc8f9c"/>
+      <stop offset="0.8" stop-color="#f7a070"/>
+      <stop offset="1" stop-color="#fcc7a0"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55">
-      <stop offset="0" stop-color="#ff6fae" stop-opacity="0.45"/>
-      <stop offset="1" stop-color="#ff6fae" stop-opacity="0"/>
+    <radialGradient id="glow" cx="0.5" cy="0.62" r="0.5">
+      <stop offset="0" stop-color="#ffe2bd" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#ffe2bd" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fff6e8"/>
-      <stop offset="0.5" stop-color="#ffd2b4"/>
-      <stop offset="1" stop-color="#ffb4cf"/>
+      <stop offset="0" stop-color="#5b2d70"/>
+      <stop offset="0.5" stop-color="#6e3878"/>
+      <stop offset="1" stop-color="#843f86"/>
     </linearGradient>
     <linearGradient id="goldU" gradientUnits="userSpaceOnUse" x1="-170" y1="300" x2="170" y2="900">
-      <stop offset="0" stop-color="#fff6e8"/>
-      <stop offset="0.5" stop-color="#ffd2b4"/>
-      <stop offset="1" stop-color="#ffb4cf"/>
+      <stop offset="0" stop-color="#5b2d70"/>
+      <stop offset="0.5" stop-color="#6e3878"/>
+      <stop offset="1" stop-color="#843f86"/>
     </linearGradient>
     <ellipse id="grain" cx="0" cy="0" rx="40" ry="92" fill="url(#gold)"/>
   </defs>

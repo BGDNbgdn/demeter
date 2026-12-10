@@ -7,6 +7,7 @@ import { useAppStore } from '../../hooks/useAppStore';
 import { useUI } from '../../hooks/useUI';
 import { parseBackup, type ParseResult } from '../../db/backup';
 import { fmtNum } from '../../lib/engine';
+import { BackupReminder } from './BackupReminder';
 import { SyncSection } from './SyncSection';
 import type { DailyTargets, ThemePref } from '../../types';
 
@@ -42,6 +43,7 @@ export function SettingsPage() {
     <>
       <PageHeader title="Settings" subtitle="Everything is stored on this device" />
       <main className="px-4 pb-10 max-w-xl mx-auto">
+        <BackupReminder />
         <SectionTitle>Daily targets</SectionTitle>
         <Card className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
@@ -148,7 +150,7 @@ function BackupSection({ counts }: { counts: { logs: number; recipes: number; fo
   const lastExport = settings.lastExportAt ? new Date(settings.lastExportAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'never';
 
   return (
-    <>
+    <div id="backup" className="scroll-mt-4">
       <SectionTitle>Backup & restore</SectionTitle>
       <Card className="space-y-3">
         <p className="text-[14px] text-muted leading-snug">Your data lives only on this iPhone. Export a JSON file to the <b className="text-ink">Files app / iCloud Drive</b> now and then. Last backup: <b className="text-ink">{lastExport}</b>. Currently {counts.logs} log {counts.logs === 1 ? 'entry' : 'entries'}, {counts.recipes} {counts.recipes === 1 ? 'recipe' : 'recipes'}, {counts.foods} custom {counts.foods === 1 ? 'food' : 'foods'}.</p>
@@ -172,7 +174,7 @@ function BackupSection({ counts }: { counts: { logs: number; recipes: number; fo
         onCancel={() => setPending(null)}
         onConfirm={async () => { if (pending) { await importAll(pending.data); setPending(null); showToast('Backup restored', { tone: 'success' }); } }}
       />
-    </>
+    </div>
   );
 }
 
