@@ -5,6 +5,7 @@ import { EmptyState, MacroLine, PageHeader, ProgressBar } from '../../components
 import { SwipeRow } from '../../components/ui/SwipeRow';
 import { useAppStore } from '../../hooks/useAppStore';
 import { useUI } from '../../hooks/useUI';
+import { cookedMeals } from '../../lib/cooked';
 import { fmtKcal, fmtNum } from '../../lib/engine';
 import { totalsOf } from '../../lib/logging';
 import { computeStreaks } from '../../lib/streak';
@@ -270,13 +271,20 @@ function QuickAddRow() {
   const foodMap = useAppStore(s => s.foodMap);
   const recipes = useAppStore(s => s.recipes);
   const favIds = useAppStore(s => s.settings.favoriteFoodIds);
+  const logs = useAppStore(s => s.logs);
   const items = useMemo(() => {
     const out: Array<{ key: string; label: string; onClick: () => void }> = [];
     const seen = new Set<string>();
+    // what you have cooked right now comes first: one tap logs a portion
+    for (const m of cookedMeals(recipes, logs, todayStr()).slice(0, 4)) {
+      seen.add(`recipe:${m.recipe.id}`);
+      out.push({ key: `cooked:${m.recipe.id}`, label: `${m.recipe.name} · ${fmtNum(m.left, 1)} left`, onClick: () => useUI.setState({ logRecipe: { recipeId: m.recipe.id, portions: 1 } }) });
+    }
     const sorted = Object.values(usage).sort((a, b) => b.count - a.count || b.lastUsedAt - a.lastUsedAt);
     for (const u of sorted) {
       if (out.length >= 10) break;
       if (u.key.startsWith('recipe:')) {
+        if (seen.has(u.key)) continue;
         const r: Recipe | undefined = recipes.find(x => `recipe:${x.id}` === u.key);
         if (r) { seen.add(u.key); out.push({ key: u.key, label: r.name, onClick: () => useUI.setState({ logRecipe: { recipeId: r.id } }) }); }
       } else {
@@ -289,7 +297,7 @@ function QuickAddRow() {
       if (f && !seen.has(id) && out.length < 12) out.push({ key: id, label: f.name.split(',')[0], onClick: () => useUI.setState({ logFood: { foodId: id } }) });
     }
     return out;
-  }, [usage, foodMap, recipes, favIds]);
+  }, [usage, foodMap, recipes, favIds, logs]);
   return (
     <div className="mt-2.5">
       <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-4 px-4">

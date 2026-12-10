@@ -106,7 +106,8 @@ function Editor({ recipeId }: { recipeId?: string }) {
     if (!canSave) return null;
     const written = recipeFromDraft({ ...draft, batchStartedAt: draft.batchStartedAt ?? (draft.cookedTotalWeightG ? todayStr() : undefined) });
     // editing the recipe must not throw away what you last cooked
-    const recipe = existing?.batch ? { ...written, batch: existing.batch, batchStartedAt: existing.batch.cookedAt } : written;
+    const onList = existing?.cookedOn ? { cookedOn: existing.cookedOn } : {};
+    const recipe = existing?.batch ? { ...written, ...onList, batch: existing.batch, batchStartedAt: existing.batch.cookedAt } : { ...written, ...onList };
     await saveRecipe(recipe);
     const saved = { ...draft, portions: recipe.portions ?? 1, portionSizesG: recipe.portionSizesG, batchStartedAt: recipe.batchStartedAt };
     initialJson.current = JSON.stringify(saved);

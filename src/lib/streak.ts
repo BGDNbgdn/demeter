@@ -4,6 +4,15 @@ import { addDays, todayStr } from '../utils/dates';
 /** A day counts when protein reaches this share of the daily protein target. */
 export const STREAK_THRESHOLD = 0.75;
 
+/**
+ * Does this day count towards averages and "goal days"? A day you logged and that has passed counts as it is;
+ * today only once it reaches the streak threshold (a half-eaten day is not a bad day). One rule for every screen.
+ */
+export function isCountedDay(day: { date: string; count: number; protein: number }, proteinTarget: number, today = todayStr()): boolean {
+  if (day.count <= 0 || day.date > today) return false;
+  return day.date < today || day.protein + 1e-9 >= proteinTarget * STREAK_THRESHOLD;
+}
+
 export interface StreakInfo {
   /** Consecutive qualifying days ending today (if today qualifies) or yesterday (if today is still open). */
   current: number;

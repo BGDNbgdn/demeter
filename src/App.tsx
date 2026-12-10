@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useLayoutEffect } from 'react';
-import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BottomNav } from './components/BottomNav';
 import { SwipeNav } from './components/SwipeNav';
 import { useNavigationRendered } from './components/navigation';
@@ -11,6 +11,7 @@ import { RecipeEditorPage } from './features/recipes/RecipeEditorPage';
 import { RecipesPage } from './features/recipes/RecipesPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { TodayPage } from './features/today/TodayPage';
+import { CookedPage } from './features/kitchen/CookedPage';
 import { FridgePage, PantryPage } from './features/kitchen/StockPage';
 import { PlanPage } from './features/kitchen/PlanPage';
 import { ShopPage } from './features/kitchen/ShopPage';
@@ -73,12 +74,13 @@ export default function App() {
             <Route path="/recipes/:id" element={<RecipeEditorPage />} />
             <Route path="/fridge" element={<FridgePage />} />
             <Route path="/pantry" element={<PantryPage />} />
+            <Route path="/cooked" element={<CookedPage />} />
             <Route path="/plan" element={<PlanPage />} />
             <Route path="/shop" element={<ShopPage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/review" element={<ReviewPage />} />
             <Route path="/settings" element={<SettingsPage />} />
-            <Route path="*" element={<TodayPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
       </div>

@@ -8,8 +8,10 @@ import { ScanButton, ScanFoodSheet } from '../openfoodfacts/ScanFoodSheet';
 import { useUI } from '../../hooks/useUI';
 import { fmtNum } from '../../lib/engine';
 import { normalize } from '../../lib/search';
+import { cookedMeals, leftLabel } from '../../lib/cooked';
 import { effectiveRecipe } from '../../lib/recipes';
 import type { Food, Recipe } from '../../types';
+import { todayStr } from '../../utils/dates';
 
 /** Fast global search: foods + recipes. Tap a result to log it. */
 export function SearchOverlay() {
@@ -28,11 +30,15 @@ export function SearchOverlay() {
 
   const trimmed = dq.trim();
   const results = useMemo(() => (trimmed ? searcher.search(trimmed, undefined, 'relevance', 40) : []), [searcher, trimmed]);
+  const logs = useAppStore(s => s.logs);
+  const meals = useMemo(() => cookedMeals(recipes, logs, todayStr()), [recipes, logs]);
+  const leftBy = useMemo(() => new Map(meals.map(m => [m.recipe.id, m.left])), [meals]);
   const recipeHits = useMemo(() => {
     if (!trimmed) return [];
     const n = normalize(trimmed);
-    return recipes.filter(r => normalize(r.name).includes(n)).slice(0, 5);
-  }, [recipes, trimmed]);
+    // what you have cooked right now comes first
+    return recipes.filter(r => normalize(r.name).includes(n)).sort((a, b) => Number(leftBy.has(b.id)) - Number(leftBy.has(a.id))).slice(0, 5);
+  }, [recipes, trimmed, leftBy]);
 
   const { recentFoods, recentRecipes } = useMemo(() => {
     const keys = Object.values(usage).sort((a, b) => b.lastUsedAt - a.lastUsedAt);
@@ -56,7 +62,7 @@ export function SearchOverlay() {
       <div className="h-9 w-9 rounded-xl bg-accentsoft text-accent flex items-center justify-center"><Icon name="recipes" size={20} /></div>
       <div className="flex-1 min-w-0">
         <div className="font-medium truncate">{r.name}</div>
-        <div className="text-[13px] text-muted">Recipe · {fmtNum((effectiveRecipe(r).per100Cooked ?? effectiveRecipe(r).per100Raw).protein, 1)} g protein / 100 g</div>
+        <div className="text-[13px] text-muted">{leftBy.has(r.id) ? `Cooked · ${leftLabel(leftBy.get(r.id) as number)}` : 'Recipe'} · {fmtNum((effectiveRecipe(r).per100Cooked ?? effectiveRecipe(r).per100Raw).protein, 1)} g protein / 100 g</div>
       </div>
     </button>
   );
@@ -80,10 +86,11 @@ export function SearchOverlay() {
 
       {!trimmed && (
         <>
-          {recentRecipes.length > 0 && <><SectionTitle>Recent recipes</SectionTitle>{recentRecipes.map(recipeRow)}</>}
+          {meals.length > 0 && <><SectionTitle>Cooked now</SectionTitle>{meals.map(m => recipeRow(m.recipe))}</>}
+          {recentRecipes.filter(r => !leftBy.has(r.id)).length > 0 && <><SectionTitle>Recent recipes</SectionTitle>{recentRecipes.filter(r => !leftBy.has(r.id)).map(recipeRow)}</>}
           {recentFoods.length > 0 && <><SectionTitle>Recent</SectionTitle>{list(recentFoods)}</>}
           {favFoods.length > 0 && <><SectionTitle>Favorites</SectionTitle>{list(favFoods)}</>}
-          {recentFoods.length === 0 && favFoods.length === 0 && recentRecipes.length === 0 && (
+          {recentFoods.length === 0 && favFoods.length === 0 && recentRecipes.length === 0 && meals.length === 0 && (
             <p className="text-[15px] text-muted px-2 py-8 text-center">Start typing to search 900+ foods, or tap a result to log it.<br />Foods you log appear here for quick re-adding.</p>
           )}
         </>

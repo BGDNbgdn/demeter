@@ -8,7 +8,7 @@
  */
 import type { MealLogEntry, MealType } from '../types';
 import { MEAL_TYPES } from '../types';
-import { STREAK_THRESHOLD } from './streak';
+import { isCountedDay, STREAK_THRESHOLD } from './streak';
 import { addDays, dateRange, parseDateStr, startOfWeek, todayStr } from '../utils/dates';
 
 export const DOW_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -52,7 +52,6 @@ const median = (xs: number[]) => {
 const r0 = (n: number) => Math.round(n);
 
 function dayTable(logs: MealLogEntry[], dates: string[], target: number, today: string): ReviewDay[] {
-  const need = target * STREAK_THRESHOLD;
   const byDate = new Map<string, { protein: number; calories: number; count: number }>();
   for (const l of logs) {
     if (l.deletedAt) continue;
@@ -62,7 +61,7 @@ function dayTable(logs: MealLogEntry[], dates: string[], target: number, today: 
   }
   return dates.map(date => {
     const d = byDate.get(date) ?? { protein: 0, calories: 0, count: 0 };
-    const counted = d.count > 0 && date <= today && (date < today || d.protein >= need);
+    const counted = isCountedDay({ date, ...d }, target, today);
     return { date, ...d, counted };
   });
 }

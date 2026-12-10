@@ -7,7 +7,7 @@ import { useCallback, useLayoutEffect } from 'react';
 import { useLocation, useNavigate, type NavigateOptions } from 'react-router-dom';
 
 /** The pages in tab order (Kitchen's three views sit together). Also the swipe order. */
-export const SWIPE_ORDER = ['/', '/foods', '/recipes', '/fridge', '/pantry', '/plan', '/shop', '/history', '/settings'];
+export const SWIPE_ORDER = ['/', '/foods', '/recipes', '/fridge', '/pantry', '/cooked', '/plan', '/shop', '/history', '/settings'];
 
 /** 'fwd' = the new page is to the right of the old one, 'back' = to the left, 'fade' = no direction. */
 export function direction(from: string, to: string): 'fwd' | 'back' | 'fade' {

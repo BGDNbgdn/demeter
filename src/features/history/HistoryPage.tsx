@@ -8,7 +8,7 @@ import { cn } from '../../utils/cn';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { fmtKcal, fmtNum } from '../../lib/engine';
 import { dailyTotals } from '../../lib/logging';
-import { computeStreaks } from '../../lib/streak';
+import { computeStreaks, isCountedDay, STREAK_THRESHOLD } from '../../lib/streak';
 import { buildWeekReview } from '../../lib/review';
 import { Icon } from '../../components/ui/Icon';
 import { addDays, dateRange, endOfMonth, formatDayLabel, formatShort, monthTitle, parseDateStr, startOfMonth, startOfWeek, todayStr, weekdayShort } from '../../utils/dates';
@@ -30,10 +30,12 @@ export default function HistoryPage() {
   }, [view, anchor]);
   const dates = useMemo(() => dateRange(from, to), [from, to]);
   const days = useMemo(() => dailyTotals(logs, dates), [logs, dates]);
-  const logged = days.filter(d => d.count > 0);
-  const avg = (k: 'protein' | 'calories' | 'carbs' | 'fat') => (logged.length ? logged.reduce((s, d) => s + d[k], 0) / logged.length : 0);
-  const hitDays = logged.filter(d => d.protein >= targets.protein * 0.9).length;
   const today = todayStr();
+  const logged = days.filter(d => d.count > 0);
+  // the same rule as the streak and the weekly review: today only counts once it reaches the goal
+  const counted = days.filter(d => isCountedDay(d, targets.protein, today));
+  const avg = (k: 'protein' | 'calories' | 'carbs' | 'fat') => (counted.length ? counted.reduce((s, d) => s + d[k], 0) / counted.length : 0);
+  const hitDays = counted.filter(d => d.protein + 1e-9 >= targets.protein * STREAK_THRESHOLD).length;
   const step = (dir: 1 | -1) => setAnchor(a => (view === 'week' ? addDays(a, 7 * dir) : addDays(startOfMonth(a), dir > 0 ? 32 : -1)));
 
   const chartData = days.map(d => ({ date: d.date, label: view === 'week' ? weekdayShort(d.date) : String(parseDateStr(d.date).getDate()), protein: Math.round(d.protein * 10) / 10, calories: Math.round(d.calories), count: d.count }));
@@ -102,18 +104,22 @@ export default function HistoryPage() {
           <EmptyState icon="history" title="No entries in this period" body="Log some food and your trends will show up here." />
         ) : (
           <>
-            <Card className="!px-0 !py-3 grid grid-cols-3">
+            {counted.length > 0 ? (
+              <Card className="!px-0 !py-3 grid grid-cols-3">
               {[
                 { label: 'Avg protein', value: fmtNum(avg('protein'), 0), unit: ' g' },
                 { label: 'Avg kcal', value: fmtKcal(avg('calories')), unit: '' },
-                { label: 'Protein goal', value: String(hitDays), unit: `/${logged.length} d` },
+                { label: 'Protein goal', value: String(hitDays), unit: `/${counted.length} d` },
               ].map((x, i) => (
                 <div key={x.label} className={cn('px-4', i > 0 && 'border-l border-line')}>
                   <p className="text-[12px] text-muted font-semibold">{x.label}</p>
                   <b className="block text-[30px] leading-[1.1] font-bold tracking-[-0.02em] tabular mt-0.5">{x.value}<small className="text-[13px] font-semibold text-muted tracking-normal">{x.unit}</small></b>
                 </div>
               ))}
-            </Card>
+              </Card>
+            ) : (
+              <p className="text-[13px] text-muted px-1">Today is still in progress. Averages show up once it reaches {Math.round(STREAK_THRESHOLD * 100)}% of your protein goal.</p>
+            )}
             {chart('protein', targets.protein, colors.protein, 'g')}
             {chart('calories', targets.calories, colors.calories, 'kcal')}
           </>

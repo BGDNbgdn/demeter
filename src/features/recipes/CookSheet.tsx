@@ -9,6 +9,7 @@ import { useAppStore } from '../../hooks/useAppStore';
 import { useUI } from '../../hooks/useUI';
 import { estimatedCookedWeight, makeBatch, matchesFor, startCook, type CookLine } from '../../lib/cook';
 import { fmtNum } from '../../lib/engine';
+import { justCooked } from '../../lib/cooked';
 import { pantryItemForFood, placeOf } from '../../lib/kitchen';
 import { effectiveRecipe, nutritionForPortions, portionCount, portionWeightG } from '../../lib/recipes';
 import type { Recipe } from '../../types';
@@ -52,7 +53,7 @@ function Inner({ recipe }: { recipe: Recipe }) {
   const guessed = batch.ingredients.filter(i => i.estimated).length;
 
   const cook = async (thenLog: boolean) => {
-    await saveRecipe({ ...recipe, batch, batchStartedAt: batch.cookedAt });
+    await saveRecipe(justCooked({ ...recipe, batch }, batch.cookedAt));
     close();
     showToast(`${recipe.name} cooked`, { tone: 'success' });
     if (thenLog) useUI.setState({ logRecipe: { recipeId: recipe.id, portions: 1 } });

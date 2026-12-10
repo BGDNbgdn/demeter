@@ -76,7 +76,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
   value: T; onChange: (v: T) => void; options: Array<{ value: T; label: ReactNode }>; className?: string;
 }) {
   return (
-    <div role="tablist" className={cn('glass flex p-[5px] rounded-full gap-1', className)}>
+    <div role="tablist" className={cn('glass flex p-[5px] rounded-full gap-1 max-[359px]:gap-0.5 max-[359px]:p-1', className)}>
       {options.map(o => (
         <button
           key={o.value}
@@ -85,7 +85,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
           type="button"
           onClick={() => onChange(o.value)}
           className={cn(
-            'flex-1 h-11 rounded-full text-[15px] font-semibold transition-colors select-none px-1 truncate',
+            'flex-1 min-w-0 h-11 rounded-full text-[15px] max-[359px]:text-[12.5px] font-semibold transition-colors select-none px-1 truncate',
             value === o.value ? 'pill-on' : 'text-muted active:text-ink',
           )}
         >

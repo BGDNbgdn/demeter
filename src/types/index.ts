@@ -113,6 +113,8 @@ export interface Recipe {
   batch?: RecipeBatch;
   /** Portions logged on/after this date count as eaten from the current batch (YYYY-MM-DD). */
   batchStartedAt?: string;
+  /** The day you made it, while you still have some (YYYY-MM-DD). Missing = not on the Cooked list. */
+  cookedOn?: string;
   isFavorite?: boolean;
   createdAt: number;
   updatedAt: number;
