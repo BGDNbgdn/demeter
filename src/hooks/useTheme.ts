@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { useAppStore } from './useAppStore';
 
-const DARK_BG = '#1d1435';
-const LIGHT_BG = '#efe8fb';
+const DARK_BG = '#230a63';
+const LIGHT_BG = '#c9a6e0';
 
 /** Applies the theme preference to <html> + the iOS status-bar colour, and keeps a tiny hint for flash-free startup. */
 export function useTheme() {
